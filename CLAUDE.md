@@ -85,7 +85,7 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 
 ---
 
-## Current status (last updated 2026-11-07)
+## Current status (last updated 2026-11-15)
 
 | Step | Status |
 | --- | --- |
@@ -113,6 +113,15 @@ Every other checkpoint in `outputs/checkpoints/` is a diagnostic
 (`smoke_local_*`, `local_demo_*`, `bucket_check_*`, `diag*`) and **must never
 appear in a results table**. Most also predate the image-flip and GroupNorm
 changes and will not load.
+
+**A demo web app exists, outside this repository**, at
+`E:\alqama_nust\urdu-ocr-demo` (FastAPI + React, image upload with in-browser
+cropping). The user asked for it explicitly; rule 7 still holds for *this*
+repository, which is why it is not here and is not a git repository. It imports
+`src/crnn` and `src/data` instead of copying any preprocessing - if you change
+anything under `src/crnn/dataset.py`, its README and `backend/ocr.py` are the
+things that can silently break. It produces no research numbers. See the
+2026-11-15 entry in `reports/experiment_log.md`.
 
 **Next: the VLM.** Nothing has been started - see `docs/VLM.md`.
 
@@ -248,6 +257,12 @@ table with the exclusions stated.
 Vocabulary: **109 characters, 110 CTC outputs** (blank at index 0), built from the
 **training split only**. Measured: 0 characters appear only in val or test, so
 there is no vocabulary-induced CER floor.
+
+**Generalization limit, to report in threats to validity:** the reported CER is
+an in-domain figure. Shown a phone photo of a ruled notebook page, the model
+produces noise; with contrast clean-up it produces recognisable words with heavy
+character errors. Evidence and numbers in `reports/experiment_log.md`
+(2026-11-15). The same caveat will apply to the VLM.
 
 **Known data limitation to report in threats to validity:** the Zenodo record
 documents label noise - spelling variation, punctuation inconsistency, unclear

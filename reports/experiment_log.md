@@ -706,3 +706,116 @@ The other three worst samples are genuine model errors and show the expected
 failure mode: broadly correct shape and word rhythm with character-level mistakes.
 
 ---
+
+## 2026-11-15 - Demo web app built outside this repository (not a research result)
+
+At the user's explicit request, a small demo web app was built for showing the
+trained CRNN reading an image. `CLAUDE.md` rule 7 forbids a frontend or backend
+**in this repository**, so it lives entirely outside it, at
+`E:\alqama_nust\urdu-ocr-demo`, and is not a git repository. Nothing in this
+repository changed.
+
+It is a **demonstration only**. Every number in the thesis still comes from
+`src/crnn/evaluate.py` over an official split. The app reports a per-request
+latency, which is not comparable with anything: it includes PIL decoding and
+resizing and is measured on CPU.
+
+**What it is.** FastAPI serving both `/api` and a React app on one port, so there
+is one process and no CORS. React 18 + antd 5 + `react-image-crop` (free-form
+selection; a line crop needs an arbitrary aspect ratio, so a fixed-ratio cropper
+is unsuitable), built with Vite. The crop is done in the browser and only the
+selected area is uploaded. A plain-HTML page is kept as a fallback for when the
+React app has not been built.
+
+**The one thing that mattered technically.** The app *imports* `src/crnn` and
+`src/data` from this repository rather than copying any preprocessing. A drift
+between demo preprocessing and training preprocessing does not raise an error -
+it silently returns fluent nonsense, the same failure mode as the un-mirrored
+images of 2026-11-12. Whether to mirror is read from the checkpoint's own config,
+never chosen by the app.
+
+**Verified** against a throwaway untrained checkpoint (written to a scratch
+directory, never to `outputs/checkpoints/`, and deleted afterwards):
+
+| Check | Result |
+| --- | --- |
+| Tensor parity with `LineImageDataset` | identical to the bit, maxdiff 0.00e+00, 3 images |
+| Browser-style RGBA PNG crop vs the original JPEG | identical prediction |
+| Page-like image (aspect 2.3) | warning raised, still runs |
+| Non-image upload / missing field / missing checkpoint | 400 / 422 / 503, each with an actionable message |
+| Every React component server-rendered (`npm run smoke`) | 6/6 render, no warnings |
+
+The RGBA check matters because the crop canvas produces RGBA PNGs rather than the
+user's original JPEG. The canvas is painted white before drawing: a canvas starts
+transparent, and `convert("L")` on a transparent PNG yields **black**, which would
+invert the ink/paper polarity the model was trained on.
+
+**Not done:** the app was never run against the real trained checkpoint, because
+`crnn_handwritten_best.pt` is still only on Google Drive and not on this machine.
+The user will download it and test the app themselves.
+
+## 2026-11-15 - Out-of-domain input: the model does not read phone photos
+
+The user photographed a ruled notebook page of Urdu number words (81-100) with a
+phone, cropped single lines in the demo app, and every line came back as
+nonsense. Diagnosed; this is a **generalization limit of the model**, and it
+belongs in threats to validity.
+
+**The app was ruled out first.** On training image `07955.jpg` the live app
+predicts `کے والدین کے گناہ بخش ریے جائیں گے اور فرشوں سے کہا جائے گا` against the
+reference `کے والدین کے گناہ بخش دئیے جائیں گے اور فرشتوں سے کہا جائے گا` - two
+character errors. Six random **test** images scored through `src/evaluation`
+gave CER 0.1108, against the recorded 0.1068 over all 1,061. The app reads the
+checkpoint correctly.
+
+**Why the photo fails.** It differs from NUST-UHWR on every axis at once:
+
+| | NUST-UHWR | the photo |
+| --- | --- | --- |
+| capture | scan | phone camera, angled |
+| background | near-white, plain | grey, ruled, shadowed |
+| ink | dark | mid-blue |
+| over the text | nothing | a semi-transparent watermark logo |
+| line height | 64 px native | 20-50 px, then upscaled |
+
+The resolution point is quantifiable. A line is resized to 64 px tall and the
+CNN emits one frame per 4 px of width. The user's crop, 319x50, becomes 408 px
+wide: about 100 frames for roughly 30 characters, near 3 frames per character.
+A dataset line of comparable text is around 1,000 px wide, near 7 frames per
+character. **The photo gives the model about half the horizontal evidence per
+character that it was trained on.**
+
+**What recovers part of it.** A preprocessing sweep over three lines (autocontrast,
+red channel, unsharp, Otsu, adaptive threshold, 3x upscale, and combinations).
+Autocontrast is the best general choice and Otsu is better on ruled paper; no
+variant approaches in-domain accuracy. Example, the line reading
+`پچانوے چھیانوے ستانوے اٹھانوے`:
+
+| mode | prediction |
+| --- | --- |
+| as uploaded | `پیجمانو چھیانو سہے تا و ہے ٹھ کرن` |
+| autocontrast | `بجانوے چھیانوتےستانو نے ٹھانوے` |
+| Otsu | `پچانو سیے چھبانوے ستانو ٹھانو` |
+
+Recognisably the right words, with character errors - not the noise the raw
+photo produces. Upscaling before the model's own resize changed nothing, which
+is consistent with the information simply not being in the pixels.
+
+**Decision.** The demo app gains an optional clean-up (`preprocess` = `none` |
+`photo` | `high-contrast`). Effect on clean data, measured over 40 **validation**
+images - validation, not test, because this is a decision:
+
+| mode | CER | WER |
+| --- | --- | --- |
+| none | 0.0953 | 0.3625 |
+| photo (autocontrast) | 0.0948 | 0.3539 |
+
+No harm, within noise at n=40. The default stays `none`, which is bit-identical
+to what `src/crnn/evaluate.py` feeds the model, so the demo's default still
+matches the reported results. Nothing in this repository changed.
+
+**For the thesis.** The reported CER 0.1068 is an in-domain figure on the
+official NUST-UHWR test split. It does not describe performance on photographs,
+other writers, other paper or other capture conditions, and this run is concrete
+evidence of that gap. The same caveat will apply to the VLM, which is why both
+models must be shown the same inputs.
