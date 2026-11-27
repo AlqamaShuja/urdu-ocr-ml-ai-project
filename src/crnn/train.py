@@ -48,6 +48,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.crnn.dataset import (  # noqa: E402
+    NUST_UHWR_PIXEL_MEAN,
+    NUST_UHWR_PIXEL_STD,
+    RAW_BACKGROUND_VALUE,
     LineImageDataset,
     WidthBucketSampler,
     collate_batch,
@@ -62,6 +65,28 @@ for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     except (AttributeError, OSError):
         pass
+
+
+def dataset_kwargs(data_cfg: dict) -> dict:
+    """Loader settings that MUST be identical in training and evaluation.
+
+    Preprocessing that differs between the two does not raise an error - it
+    silently scores a model on inputs it was never trained on. Both entry points
+    read these from the same config block through this one function, so they
+    cannot drift apart.
+    """
+    return {
+        "text_column": data_cfg["text_column"],
+        "expected_height": int(data_cfg["image_height"]),
+        "flip_horizontal": bool(data_cfg.get("flip_horizontal", True)),
+        # Printed scans arrive at their natural size and must be scaled to the
+        # model's height; the handwritten set already ships at 64, so it is off
+        # by default and that run stays reproducible.
+        "resize_to_height": bool(data_cfg.get("resize_to_height", False)),
+        "pixel_mean": float(data_cfg.get("pixel_mean", NUST_UHWR_PIXEL_MEAN)),
+        "pixel_std": float(data_cfg.get("pixel_std", NUST_UHWR_PIXEL_STD)),
+        "background_value": float(data_cfg.get("background_value", RAW_BACKGROUND_VALUE)),
+    }
 
 
 def _random_batch_padding_fraction(widths: list[int], batch_size: int) -> float:
@@ -249,9 +274,7 @@ def main() -> int:
     common = {
         "vocabulary": vocabulary,
         "project_root": PROJECT_ROOT,
-        "text_column": data_cfg["text_column"],
-        "expected_height": int(data_cfg["image_height"]),
-        "flip_horizontal": bool(data_cfg.get("flip_horizontal", True)),
+        **dataset_kwargs(data_cfg),
     }
     # Only train and val are opened. The test manifest is deliberately not touched.
     train_set = LineImageDataset(

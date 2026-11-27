@@ -74,6 +74,140 @@ the distinct-vocabulary size rather than an image count. To be confirmed on disk
   print degradation or real page layout. Expect optimistically low error rates
   that do not transfer to real printed pages.
 
+## 1b. UTRSet-Real (printed) - THE DATASET ACTUALLY USED
+
+Chosen on 2026-11-22, replacing IIIT Synthetic-R-Urdu for the printed domain.
+The reasons are in `reports/experiment_log.md` (2026-11-22). In short: the IIIT
+download server is unreachable, that dataset states no licence at all while this
+repository is public, and UTRSet-Real is line-level, which removes the
+granularity mismatch recorded as an open problem above.
+
+- **Source:** the UTRNet project, <https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition>
+- **Paper:** Abdur Rahman, Arjun Ghosh, Chetan Arora. *UTRNet: High-Resolution
+  Urdu Text Recognition In Printed Documents.* ICDAR 2023.
+  <https://arxiv.org/abs/2306.15782>
+- **Date accessed:** 2026-11-22
+- **Licence:** **CC BY-NC-SA 4.0** (obligations, and how the committed manifests
+  meet them, are set out in `data/manifests/DATA_LICENCES.md`), stated in the
+  repository README, "for
+  Noncommercial (academic & research) purposes only". A Master's thesis is
+  within that. Attribution and ShareAlike apply, so the paper must be cited and
+  any redistributed derivative carries the same licence.
+- **Archive:** `UTRSet-Real.zip`, **211,701,799 bytes**, MD5
+  `38992ee7031c39bd61755ffc60aaf992`. Measured on disk 2026-11-22.
+- **Domain:** printed, **real scanned pages** - not synthetic. Scans of Urdu
+  books, acknowledged in the repository to the Rekhta Foundation and a private
+  collection.
+- **Granularity:** **line level**, the same as NUST-UHWR.
+
+### Measured on disk, 2026-11-22
+
+| | value |
+| --- | --- |
+| images | 11,161 jpg |
+| shipped splits | train 9,065, test 2,096. **No validation split.** |
+| image height | **not fixed**: 322 distinct heights in train, 232 in test |
+| width range | 34-2,356 px (train), 72-2,248 px (test) |
+| distinct characters | 156 across both splits |
+| characters in test but not train | **0** |
+| exact duplicate images across train/test | **0** |
+| identical transcriptions across train/test | 30, mostly bare numerals such as the digit 1 |
+
+### Ground-truth format, and two defects in it
+
+`train/gt.txt` and `test/gt.txt` map an image path to its transcription. The
+project brief for the earlier dataset said tab-separated; here that is **not
+reliable**:
+
+- **18 training lines separate the name from the label with a space, not a tab.**
+- **12 training labels contain a stray tab inside the text itself.**
+
+Splitting on the first tab therefore mis-parses 30 records - it silently produced
+12 "missing images" whose names had the label glued on. `src/data/prepare_dataset.py`
+instead takes the file name as the first whitespace-delimited token, which parses
+all 11,161 records with none missing.
+
+Both splits name their image folder `test`, so a stored path reads
+`train/test/051_016_0.jpg`. That is the dataset's own quirk, not an error.
+
+### How the splits were made
+
+The authors split **by book**: 108 books in train, 23 in test, **no book in
+both**. Image names are `BOOK_PAGE_LINE.jpg`.
+
+No validation split is shipped, so one is carved out of train **by book**, never
+by line: lines from one page share a scan, a font and a typesetter, so a
+line-level split would put near-identical lines on both sides and make validation
+optimistic. Twelve books are held out with a fixed seed (`UTRSET_VAL_SEED = 42`),
+giving **986 lines**, close to the 10% target. The carve is deterministic and
+reproduces on any machine.
+
+**Usable counts: 8,069 train / 986 val / 2,096 test = 11,151.**
+
+### Exclusions - 10 records, all in train
+
+Ten training records cannot produce enough CTC frames once resized to height 64,
+which would make the loss infinite. Each is declared in `EXCLUSIONS` in
+`src/data/prepare_dataset.py` with its measured numbers. **Five of them are not
+text lines at all** - they are taller than they are wide, so they are block or
+page crops that slipped into the release:
+
+| image | original | width at h=64 | frames | label needs |
+| --- | --- | --- | --- | --- |
+| 031_001_0.jpg | 656x1228 | 34 | 8 | 11 |
+| 030_001_2.jpg | 516x781 | 42 | 10 | 18 |
+| 011_005_0.jpg | 1289x817 | 101 | 25 | 32 |
+| 025_010_13.jpg | 839x562 | 96 | 24 | 34 |
+| 009_003_0.jpg | 251x195 | 82 | 20 | 21 |
+| 043_015_13.jpg | 1749x354 | 316 | 79 | 89 |
+| 043_019_0.jpg | 1728x308 | 359 | 89 | 96 |
+| 043_019_3.jpg | 1748x288 | 388 | 97 | 105 |
+| 125_023_18.jpg | 1784x173 | 660 | 165 | 182 |
+| 028_009_14.jpg | 1893x161 | 752 | 188 | 196 |
+
+**None is in the test split**, so the reported test figure is over the full
+official 2,096 lines.
+
+### Pixel statistics, and why they are not the handwritten ones
+
+Measured over the 8,069 training images only, after resizing to height 64
+(278,862,208 pixels):
+
+| | printed (UTRSet-Real) | handwritten (NUST-UHWR) |
+| --- | --- | --- |
+| mean | **0.570364** | 0.953208 |
+| std | **0.195030** | 0.186242 |
+| background (modal pixel) | **0.714** (182/255) | 1.0 |
+
+These are scans of **old printed books, on grey paper**. Only 4.3% of pixels are
+brighter than 200/255 and the median is 154. Reusing the handwritten mean would
+shift every input by roughly two standard deviations, and padding with white
+would paste bright blocks onto grey pages. Both values are set per dataset in
+`configs/crnn_printed.yaml`.
+
+### Vocabulary
+
+**151 characters, 152 CTC outputs**, built from the training split only.
+0 characters appear only in val or test, so there is no vocabulary-induced CER
+floor - the same result as the handwritten set.
+
+### Known limitations to report
+
+- Real scans of old books, so print degradation, bleed-through and uneven
+  lighting are present. This is a strength for realism and a difficulty for the
+  model.
+- 30 transcriptions appear in both train and test. They are mostly bare numerals
+  and are reported, not removed.
+- Non-commercial licence: the trained weights inherit CC BY-NC-SA obligations.
+
+### UTRSet-Synth - downloaded, not used
+
+`UTRSet-Synth.zip`, **197,028,289 bytes**, MD5 `8708673cfb8bf67dfeb9baf62fbe45ae`,
+20,000 synthetic line images with `labels.txt` (name and label separated by a
+space). It is **deliberately not used**: adding it to the CRNN's training data
+while the VLM did not get it would make the comparison measure training data
+rather than the models. If it is ever used, both models must get it.
+
 ## 2. IIIT-Urdu (printed)
 
 - **Source URL:** <https://ilocr.iiit.ac.in/dataset/38/>

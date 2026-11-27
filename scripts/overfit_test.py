@@ -38,6 +38,7 @@ for stream in (sys.stdout, sys.stderr):
         pass
 
 from src.crnn.dataset import LineImageDataset, collate_batch  # noqa: E402
+from src.crnn.train import dataset_kwargs, load_config  # noqa: E402
 from src.crnn.decode import greedy_decode  # noqa: E402
 from src.crnn.model import CRNN  # noqa: E402
 from src.data.vocabulary import BLANK_INDEX, Vocabulary  # noqa: E402
@@ -47,6 +48,10 @@ from src.evaluation.metrics import evaluate  # noqa: E402
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", default="nust_uhwr")
+    parser.add_argument("--config", type=Path, default=None,
+                        help="experiment YAML. Without it the handwritten defaults are "
+                             "used, which are wrong for any dataset that needs resizing "
+                             "or has its own pixel statistics.")
     parser.add_argument("--manifests", type=Path, default=PROJECT_ROOT / "data" / "manifests")
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--steps", type=int, default=300)
@@ -68,18 +73,31 @@ def main() -> int:
     # The narrowest images are chosen on purpose: fewer frames means a faster step,
     # and width has nothing to do with whether the pipeline can learn. Narrow lines
     # are also the tightest CTC case, so this is the harder end, not the easier one.
+    # Preprocessing must be the one the real run will use. Memorising eight
+    # images under different preprocessing would prove nothing about the run.
+    if args.config is not None:
+        data_cfg = load_config(args.config)["data"]
+        loader_kwargs = dataset_kwargs(data_cfg)
+        height = loader_kwargs["expected_height"]
+        print(f"loader settings from {args.config}:")
+        for key, value in loader_kwargs.items():
+            print(f"    {key}: {value}")
+    else:
+        loader_kwargs = {"expected_height": args.height}
+        height = args.height
+
     full = LineImageDataset(
         args.manifests / f"{args.dataset}_train.csv",
         vocabulary,
         project_root=PROJECT_ROOT,
-        expected_height=args.height,
+        **loader_kwargs,
     )
     narrowest = sorted(range(len(full)), key=lambda i: full.widths[i])[: args.samples]
     samples = [full[i] for i in narrowest]
     batch = collate_batch(samples)
 
     device = torch.device("cpu")
-    model = CRNN(n_classes=vocabulary.size, input_height=args.height).to(device)
+    model = CRNN(n_classes=vocabulary.size, input_height=height).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
 
     print(f"  samples        : {len(samples)} (the narrowest in the training split)")

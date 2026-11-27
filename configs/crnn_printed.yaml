@@ -1,0 +1,68 @@
+# CRNN on printed Urdu (UTRSet-Real).
+#
+# Experiment group 1 of four. The handwritten counterpart is
+# configs/crnn_handwritten.yaml, and the two are kept as close as the data allows
+# so that a difference in results is a difference between the domains, not
+# between two arbitrarily different setups.
+#
+# What differs from the handwritten config, and why:
+#
+#   resize_to_height  UTRSet-Real ships scans at their natural size - 311
+#                     distinct heights in the training split alone - so the fixed
+#                     height the CNN needs has to be imposed by the loader.
+#                     NUST-UHWR already ships at 64, so it does not resize.
+#
+#   pixel_mean/std    Measured on THIS dataset's training split. These scans are
+#                     old printed books on grey paper: mean 0.570, against 0.953
+#                     for the handwritten set. Reusing the handwritten numbers
+#                     would shift every input by about two standard deviations.
+#
+#   background_value  The modal pixel, 182/255, is this paper. Padding with white
+#                     would paste bright blocks onto grey pages.
+#
+# image_height stays 64, the same as handwritten, so the two CRNNs differ in
+# their data and not in their input resolution.
+
+run_name: crnn_printed
+
+data:
+  dataset: utrset_real
+  manifests_dir: data/manifests
+  text_column: text_normalized   # must match what the metrics compare against
+  image_height: 64               # same as handwritten, on purpose
+
+  resize_to_height: true         # scans are not a fixed height; see above
+  pixel_mean: 0.570364           # UTRSet-Real TRAIN split only, 278,862,208 px
+  pixel_std: 0.195030
+  background_value: 0.714        # modal pixel value of these grey scans
+
+  # Mirror each image left-to-right before the model sees it. Urdu is
+  # right-to-left, so the FIRST character sits at the RIGHT of the image while
+  # the CNN scans left to right, and CTC can only align monotonically. This is
+  # the fix that took the handwritten model from CER 0.70 to 0.27 in a controlled
+  # A/B. It applies to printed Urdu for exactly the same reason.
+  flip_horizontal: true
+
+model:
+  lstm_hidden: 256
+  lstm_layers: 2
+  dropout: 0.1
+
+train:
+  epochs: 30
+  batch_size: 16
+  lr: 0.001
+  weight_decay: 0.01
+  grad_clip: 5.0
+  seed: 42
+  num_workers: 0                 # 0 on Windows; raise to 2-4 in Colab
+  amp: false                     # mixed precision: leave off on CPU, on for GPU
+
+  bucket_by_width: true
+
+  limit_train: null
+  limit_val: null
+
+output:
+  checkpoints_dir: outputs/checkpoints
+  metrics_dir: outputs/metrics

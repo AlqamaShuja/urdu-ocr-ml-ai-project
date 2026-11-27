@@ -231,3 +231,59 @@ practical budget.
    columns are comparable with the VLM's.
 6. Only then start the printed domain (height 32, word-level) - it is a data swap,
    not new modelling.
+
+---
+
+## The printed domain (UTRSet-Real) - added 2026-11-22
+
+Experiment group 1. Same architecture, same learning rate, same batch size, same
+flip, same greedy decoding, same metric code as the handwritten run. **Only the
+data and the things the data forces differ**, so a difference in the result is a
+difference between the domains.
+
+| | handwritten | printed |
+| --- | --- | --- |
+| dataset | NUST-UHWR | UTRSet-Real |
+| config | `configs/crnn_handwritten.yaml` | `configs/crnn_printed.yaml` |
+| train / val / test | 8,483 / 1,060 / 1,061 | 8,069 / 986 / 2,096 |
+| image height | 64 as shipped | 311 distinct heights -> resized to 64 |
+| pixel mean / std | 0.953208 / 0.186242 | 0.570364 / 0.195030 |
+| padding value | 1.0 | 0.714 |
+| CTC outputs | 110 | 152 |
+| parameters | 8,763,630 | 8,785,176 |
+
+The parameter counts differ only because the output layer is wider: 152 classes
+instead of 110.
+
+### Three things the printed data forced into the code
+
+1. **Resizing.** `LineImageDataset(resize_to_height=True)`. Printed scans arrive
+   at their natural size, so the fixed height the CNN needs has to be imposed by
+   the loader, keeping the aspect ratio. `effective_width()` computes the width
+   the model will actually see, and every frame count and width bucket is derived
+   from that rather than from the stored width. Off by default, so the
+   handwritten run is untouched.
+
+2. **Its own pixel statistics.** These are scans of old books on **grey** paper -
+   mean 0.570, with only 4.3% of pixels brighter than 200/255. The handwritten
+   mean of 0.953 would have shifted every input by about two standard deviations.
+   Padding likewise uses the modal pixel, 0.714, not white.
+
+3. **One definition of the loader settings.** `dataset_kwargs()` lives in
+   `train.py` and `evaluate.py` imports it. Preprocessing that differs between
+   training and evaluation raises no error - it silently scores a model on inputs
+   it was never trained on. With two datasets and two sets of statistics, that
+   risk roughly doubled.
+
+### Status
+
+| step | result |
+| --- | --- |
+| manifests, vocabulary | built; 152 CTC outputs, 0 CER floor |
+| tiny overfit, 8 samples | **PASSED** - CER 0.0000, 8/8 exact, loss 33.48 -> 0.0044 |
+| 2-epoch CPU smoke | machinery clean; bucketing cut padding 65.9% -> 12.8% |
+| **real training run** | **NOT RUN** - `notebooks/02_colab_crnn_printed.ipynb` |
+| test CER / WER | **not measured. Do not write a number here until the run finishes.** |
+
+The smoke run's val CER of 1.0000 is the all-blanks phase, not a failure: two
+epochs over 200 samples never leaves it.

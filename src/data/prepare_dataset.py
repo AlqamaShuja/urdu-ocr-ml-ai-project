@@ -35,8 +35,10 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import random
+import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -95,10 +97,119 @@ EXCLUSIONS: dict[str, tuple[Exclusion, ...]] = {
             ),
         ),
     ),
+    "utrset_real": (
+        # Ten training records cannot produce enough CTC frames at height 64.
+        # Five of them are not text lines at all - they are taller than they are
+        # wide, so they are block or page crops that slipped into the release.
+        Exclusion(
+            image_id="031_001_0.jpg",
+            split="*",
+            reason=(
+                "656x1228 px: resized to height 64 it is only 34 px wide, giving "
+                "8 CTC frames for a label needing 11. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="030_001_2.jpg",
+            split="*",
+            reason=(
+                "516x781 px: resized to height 64 it is only 42 px wide, giving "
+                "10 CTC frames for a label needing 18. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="043_015_13.jpg",
+            split="*",
+            reason=(
+                "1749x354 px: resized to height 64 it is only 316 px wide, giving "
+                "79 CTC frames for a label needing 89. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="043_019_3.jpg",
+            split="*",
+            reason=(
+                "1748x288 px: resized to height 64 it is only 388 px wide, giving "
+                "97 CTC frames for a label needing 105. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="043_019_0.jpg",
+            split="*",
+            reason=(
+                "1728x308 px: resized to height 64 it is only 359 px wide, giving "
+                "89 CTC frames for a label needing 96. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="011_005_0.jpg",
+            split="*",
+            reason=(
+                "1289x817 px: resized to height 64 it is only 101 px wide, giving "
+                "25 CTC frames for a label needing 32. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="025_010_13.jpg",
+            split="*",
+            reason=(
+                "839x562 px: resized to height 64 it is only 96 px wide, giving "
+                "24 CTC frames for a label needing 34. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="125_023_18.jpg",
+            split="*",
+            reason=(
+                "1784x173 px: resized to height 64 it is only 660 px wide, giving "
+                "165 CTC frames for a label needing 182. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="009_003_0.jpg",
+            split="*",
+            reason=(
+                "251x195 px: resized to height 64 it is only 82 px wide, giving "
+                "20 CTC frames for a label needing 21. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+        Exclusion(
+            image_id="028_009_14.jpg",
+            split="*",
+            reason=(
+                "1893x161 px: resized to height 64 it is only 752 px wide, giving "
+                "188 CTC frames for a label needing 196. The CTC loss would be "
+                "infinite. All ten such records are in train; none is in test."
+            ),
+        ),
+    ),
 }
+
+# UTRSet-Real ships no validation split, so one is carved out of training.
+# It is cut by BOOK, never by line: image names are BOOK_PAGE_LINE.jpg, and lines
+# from one page share a scan, a font and a typesetter. Splitting by line would put
+# near-identical lines on both sides and make validation optimistic. The authors
+# split train and test the same way - 108 books against 23, with no book in both.
+UTRSET_VAL_FRACTION = 0.10
+UTRSET_VAL_SEED = 42
+
+# "<path><whitespace><label>". Not a tab split: 18 training lines separate with a
+# space, and 12 labels contain a stray tab of their own.
+UTRSET_LINE = re.compile(r"^(\S+\.jpg)\s+(.*)$", re.IGNORECASE)
+UTRSET_NAME = re.compile(r"^(\d+)_(\d+)_(\d+)\.jpg$", re.IGNORECASE)
 
 DATASET_META = {
     "nust_uhwr": {"domain": "handwritten", "granularity": "line"},
+    "utrset_real": {"domain": "printed", "granularity": "line"},
 }
 
 
@@ -118,6 +229,80 @@ def read_split(root: Path, split: str) -> list[tuple[str, str]]:
             raise ValueError(f"{path.name}: line without a tab separator: {line[:60]!r}")
         rows.append((rel_path.strip(), label))
     return rows
+
+
+def read_nust_uhwr(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """NUST-UHWR ships train.txt, val.txt and test.txt beside the images."""
+    return {split: read_split(root, split) for split in SPLITS}
+
+
+def _carve_val_by_book(
+    records: list[tuple[str, str]]
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[str]]:
+    """Split training records into train and validation along book boundaries.
+
+    Whole books move to validation, never individual lines: see the note on
+    UTRSET_VAL_FRACTION. Books are shuffled with a fixed seed and taken until the
+    target line count is reached, so the split is identical on every machine and
+    on every rebuild.
+    """
+    by_book: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for rel, label in records:
+        match = UTRSET_NAME.match(Path(rel).name)
+        if not match:
+            raise ValueError(f"image name does not follow BOOK_PAGE_LINE.jpg: {rel}")
+        by_book[match.group(1)].append((rel, label))
+
+    books = sorted(by_book)
+    shuffled = list(books)
+    random.Random(UTRSET_VAL_SEED).shuffle(shuffled)
+
+    target = round(len(records) * UTRSET_VAL_FRACTION)
+    val_books: list[str] = []
+    held = 0
+    for book in shuffled:
+        if held >= target:
+            break
+        val_books.append(book)
+        held += len(by_book[book])
+
+    chosen = set(val_books)
+    train = [row for book in books if book not in chosen for row in by_book[book]]
+    val = [row for book in sorted(chosen) for row in by_book[book]]
+    return train, val, sorted(chosen)
+
+
+def read_utrset_real(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """UTRSet-Real ships train/gt.txt and test/gt.txt, and no validation split.
+
+    Paths inside each gt.txt are relative to that split's folder, and both splits
+    happen to name their image folder "test", so the stored path keeps the split
+    prefix: train/test/051_016_0.jpg.
+    """
+    shipped: dict[str, list[tuple[str, str]]] = {}
+    for split in ("train", "test"):
+        path = root / split / "gt.txt"
+        records: list[tuple[str, str]] = []
+        for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), start=1):
+            if not line.strip():
+                continue
+            match = UTRSET_LINE.match(line)
+            if not match:
+                raise ValueError(f"{path}: line {number} has no image name: {line[:60]!r}")
+            records.append((f"{split}/{match.group(1).strip()}", match.group(2)))
+        shipped[split] = records
+
+    train, val, val_books = _carve_val_by_book(shipped["train"])
+    print(f"  validation carved from train: {len(val)} lines from {len(val_books)} books")
+    print(f"    books held out: {', '.join(val_books)}")
+    print()
+    return {"train": train, "val": val, "test": shipped["test"]}
+
+
+READERS = {
+    "nust_uhwr": read_nust_uhwr,
+    "utrset_real": read_utrset_real,
+}
 
 
 def main() -> int:
@@ -141,9 +326,10 @@ def main() -> int:
     print()
 
     summary: dict[str, dict[str, object]] = {}
+    shipped = READERS[args.dataset](root)
 
     for split in SPLITS:
-        rows = read_split(root, split)
+        rows = shipped[split]
         written = 0
         char_counter: Counter[str] = Counter()
         normalized_changed = 0
@@ -155,8 +341,12 @@ def main() -> int:
 
             for rel_path, text_raw in rows:
                 image_id = Path(rel_path).name
-                if (split, image_id) in exclusions:
-                    applied.append(exclusions[(split, image_id)])
+                # "*" means the record is dropped wherever it lands. Needed when
+                # a split is derived here rather than shipped, as UTRSet-Real's
+                # validation split is.
+                hit = exclusions.get((split, image_id)) or exclusions.get(("*", image_id))
+                if hit is not None:
+                    applied.append(hit)
                     continue
 
                 image_path = root / rel_path
@@ -209,10 +399,10 @@ def main() -> int:
             print(f"    {exclusion.reason}")
         print()
 
-    expected = {e.split for e in EXCLUSIONS.get(args.dataset, ())}
-    missed = expected - {e.split for e in applied}
+    declared = {e.image_id for e in EXCLUSIONS.get(args.dataset, ())}
+    missed = declared - {e.image_id for e in applied}
     if missed:
-        print(f"WARNING: declared exclusions were not found in splits {sorted(missed)}. "
+        print(f"WARNING: these declared exclusions were never matched: {sorted(missed)}. "
               "The source data may have changed.")
         print()
 

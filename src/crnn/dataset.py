@@ -67,6 +67,9 @@ from src.data.vocabulary import Vocabulary
 __all__ = [
     "NUST_UHWR_PIXEL_MEAN",
     "NUST_UHWR_PIXEL_STD",
+    "UTRSET_REAL_BACKGROUND_VALUE",
+    "UTRSET_REAL_PIXEL_MEAN",
+    "UTRSET_REAL_PIXEL_STD",
     "LineImageDataset",
     "Sample",
     "WidthBucketSampler",
@@ -90,6 +93,22 @@ RAW_BACKGROUND_VALUE = 1.0
 # unit variance is the standard fix.
 NUST_UHWR_PIXEL_MEAN = 0.953208
 NUST_UHWR_PIXEL_STD = 0.186242
+
+# The same two statistics for UTRSet-Real (printed), over its 8,069 TRAIN images
+# after resizing to height 64 (278,862,208 pixels). Validation and test were not
+# touched.
+#
+# These are nothing like the handwritten numbers, and the difference is real, not
+# a mistake: UTRSet-Real is scanned pages of old printed books, so the paper is
+# grey rather than white. Only 4.3% of pixels are brighter than 200/255, the
+# median is 154 and the modal value is 182. Reusing the handwritten mean of 0.953
+# here would shift every input by about two standard deviations.
+UTRSET_REAL_PIXEL_MEAN = 0.570364
+UTRSET_REAL_PIXEL_STD = 0.195030
+
+# Padding must match the paper, not the paper of some other dataset. For these
+# grey scans the modal pixel value, 182/255, is the background.
+UTRSET_REAL_BACKGROUND_VALUE = 0.714
 
 
 @dataclass(frozen=True)
@@ -132,6 +151,8 @@ class LineImageDataset(Dataset[Sample]):
         pixel_mean: float = NUST_UHWR_PIXEL_MEAN,
         pixel_std: float = NUST_UHWR_PIXEL_STD,
         flip_horizontal: bool = True,
+        resize_to_height: bool = False,
+        background_value: float = RAW_BACKGROUND_VALUE,
     ) -> None:
         self.manifest = Path(manifest)
         self.vocabulary = vocabulary
@@ -141,9 +162,11 @@ class LineImageDataset(Dataset[Sample]):
         self.pixel_mean = pixel_mean
         self.pixel_std = pixel_std
         self.flip_horizontal = flip_horizontal
+        self.resize_to_height = resize_to_height
         # Background in standardised space. Padding must be expressed here, not as
         # raw 1.0, or padded columns would read as a huge positive signal.
-        self.pad_value = (RAW_BACKGROUND_VALUE - pixel_mean) / pixel_std
+        self.background_value = background_value
+        self.pad_value = (background_value - pixel_mean) / pixel_std
 
         with self.manifest.open("r", encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle))
@@ -157,7 +180,7 @@ class LineImageDataset(Dataset[Sample]):
         # the CTC loss infinite, and that is far easier to diagnose here than
         # mid-training.
         for row in self.rows:
-            width = int(row["width"])
+            width = self.effective_width(int(row["width"]), int(row["height"]))
             text = row[self.text_column]
             frames = output_width(width)
             needed = len(text) + sum(1 for a, b in zip(text, text[1:]) if a == b)
@@ -167,12 +190,26 @@ class LineImageDataset(Dataset[Sample]):
                     f"label needs at least {needed}. CTC loss would be infinite."
                 )
 
+    def effective_width(self, width: int, height: int) -> int:
+        """Width the model will actually see, after any resize.
+
+        With `resize_to_height` off this is the stored width. With it on the image
+        is scaled to `expected_height` keeping its aspect ratio, so the width
+        changes - and every frame count, bucket and CTC length must be computed
+        from the scaled value, not the stored one.
+        """
+        if not self.resize_to_height or height == self.expected_height:
+            return width
+        return max(1, round(width * self.expected_height / height))
+
     def __len__(self) -> int:
         return len(self.rows)
 
     @property
     def widths(self) -> list[int]:
-        return [int(row["width"]) for row in self.rows]
+        return [
+            self.effective_width(int(row["width"]), int(row["height"])) for row in self.rows
+        ]
 
     def __getitem__(self, index: int) -> Sample:
         row = self.rows[index]
@@ -180,6 +217,15 @@ class LineImageDataset(Dataset[Sample]):
 
         with Image.open(path) as handle:
             image = handle.convert("L")  # grayscale, 8-bit
+            if self.resize_to_height and image.height != self.expected_height:
+                # Printed scans arrive at their natural resolution - UTRSet-Real
+                # has 322 distinct heights - so the fixed height the CNN needs has
+                # to be imposed here. The aspect ratio is kept, which is what makes
+                # the width, and therefore the frame count, vary per image.
+                new_width = max(1, round(image.width * self.expected_height / image.height))
+                image = image.resize(
+                    (new_width, self.expected_height), Image.Resampling.LANCZOS
+                )
             array = np.asarray(image, dtype=np.float32) / 255.0
 
         if self.flip_horizontal:

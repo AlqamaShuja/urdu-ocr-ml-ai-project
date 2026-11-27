@@ -1,0 +1,83 @@
+{
+  "dataset": "utrset_real",
+  "source_root": "E:\\alqama_nust\\urdu_ocr_project\\data\\raw\\utrset_real\\UTRSet-Real",
+  "domain": "printed",
+  "granularity": "line",
+  "normalization": "normalize_for_eval (NFKC + invisible removal + Arabic variant folding + whitespace collapse)",
+  "splits": {
+    "train": {
+      "shipped_records": 8079,
+      "written": 8069,
+      "excluded": 10,
+      "labels_changed_by_normalization": 747,
+      "distinct_chars_after_normalization": 151
+    },
+    "val": {
+      "shipped_records": 986,
+      "written": 986,
+      "excluded": 0,
+      "labels_changed_by_normalization": 51,
+      "distinct_chars_after_normalization": 100
+    },
+    "test": {
+      "shipped_records": 2096,
+      "written": 2096,
+      "excluded": 0,
+      "labels_changed_by_normalization": 167,
+      "distinct_chars_after_normalization": 93
+    }
+  },
+  "total_rows": 11151,
+  "exclusions": [
+    {
+      "image_id": "009_003_0.jpg",
+      "split": "*",
+      "reason": "251x195 px: resized to height 64 it is only 82 px wide, giving 20 CTC frames for a label needing 21. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "011_005_0.jpg",
+      "split": "*",
+      "reason": "1289x817 px: resized to height 64 it is only 101 px wide, giving 25 CTC frames for a label needing 32. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "025_010_13.jpg",
+      "split": "*",
+      "reason": "839x562 px: resized to height 64 it is only 96 px wide, giving 24 CTC frames for a label needing 34. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "028_009_14.jpg",
+      "split": "*",
+      "reason": "1893x161 px: resized to height 64 it is only 752 px wide, giving 188 CTC frames for a label needing 196. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "030_001_2.jpg",
+      "split": "*",
+      "reason": "516x781 px: resized to height 64 it is only 42 px wide, giving 10 CTC frames for a label needing 18. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "031_001_0.jpg",
+      "split": "*",
+      "reason": "656x1228 px: resized to height 64 it is only 34 px wide, giving 8 CTC frames for a label needing 11. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "043_015_13.jpg",
+      "split": "*",
+      "reason": "1749x354 px: resized to height 64 it is only 316 px wide, giving 79 CTC frames for a label needing 89. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "043_019_3.jpg",
+      "split": "*",
+      "reason": "1748x288 px: resized to height 64 it is only 388 px wide, giving 97 CTC frames for a label needing 105. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "043_019_0.jpg",
+      "split": "*",
+      "reason": "1728x308 px: resized to height 64 it is only 359 px wide, giving 89 CTC frames for a label needing 96. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    },
+    {
+      "image_id": "125_023_18.jpg",
+      "split": "*",
+      "reason": "1784x173 px: resized to height 64 it is only 660 px wide, giving 165 CTC frames for a label needing 182. The CTC loss would be infinite. All ten such records are in train; none is in test."
+    }
+  ]
+}

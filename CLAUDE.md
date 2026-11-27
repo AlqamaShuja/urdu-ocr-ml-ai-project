@@ -45,14 +45,18 @@ handwritten text under one identical evaluation protocol?
 
 | # | Model | Domain | Data | Granularity | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CRNN + CTC | Printed | Synthetic-R-Urdu | word | not started |
-| 2 | VLM | Printed | Synthetic-R-Urdu | word | not started |
+| 1 | CRNN + CTC | Printed | **UTRSet-Real** | **line** | pipeline ready, **not yet trained** |
+| 2 | VLM | Printed | **UTRSet-Real** | **line** | not started |
 | 3 | CRNN + CTC | Handwritten | NUST-UHWR | line | **DONE - test CER 0.1068, WER 0.3829** |
 | 4 | VLM | Handwritten | NUST-UHWR | line | not started |
 
 The comparison is made **within** each domain. Printed and handwritten numbers are
-never compared to each other, averaged, or put on a shared axis without stating the
-granularity, because the two domains differ in granularity and image height.
+never compared to each other, averaged, or put on a shared axis without naming the
+datasets: they are different corpora, one real printed and one handwritten.
+
+Since 2026-11-22 both domains are **line-level at input height 64**, so they no
+longer differ in granularity or image resolution. That removes a confound; it does
+not make the two corpora comparable.
 
 **The user is a beginner in practical ML with limited time.** Explain steps in
 simple Roman Urdu; write code, comments, filenames and documentation in English.
@@ -97,7 +101,10 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | CRNN tiny overfit test | **PASSED** - CER 0.0000, 8/8 exact |
 | CRNN real training run on GPU | **complete** - test CER 0.1068, WER 0.3829 |
 | CRNN GPU latency / memory re-measurement | **outstanding** - latency was taken on CPU |
-| Printed data (Synthetic-R-Urdu) | not downloaded |
+| Printed data (**UTRSet-Real**) | **downloaded, audited, manifests + vocabulary built** |
+| CRNN printed pipeline (resize, per-dataset pixel stats, config) | **complete** |
+| CRNN printed tiny overfit test | **PASSED** - CER 0.0000, 8/8 exact |
+| CRNN printed real training run | **not started** - `notebooks/02_colab_crnn_printed.ipynb` |
 | VLM - anything at all | **not started**, see docs/VLM.md |
 
 **The handwritten CRNN baseline is finished.** Test CER **0.1068**, WER **0.3829**
@@ -138,18 +145,20 @@ things that can silently break. It produces no research numbers. See the
    no language model cannot invent. Inspect the images; if confirmed, record them
    in the dataset card. They are in the **test** split, so they must be reported,
    never quietly removed after the score is known.
-3. **The Colab notebook's checkpoint claim is wrong.** `notebooks/01_colab_crnn_training.ipynb`
+3. **The Colab notebook's checkpoint claim is wrong** (handwritten notebook only;
+   `notebooks/02_colab_crnn_printed.ipynb` writes straight to Drive and is fine).
+   `notebooks/01_colab_crnn_training.ipynb`
    says in markdown that checkpoints are written to Drive every epoch. They are
    not: `train.py` writes to `outputs/` inside the session, and a separate cell
    copies to Drive *after* training. A session that dies mid-training loses
    everything. **Fix:** point `output.checkpoints_dir` at the mounted Drive path,
    or add a per-epoch copy. The user already lost a run to this.
-4. **Printed-domain licence.** Synthetic-R-Urdu states no licence anywhere. The
-   user's decision: not a blocker for local work and a local demo. A ready-to-send
-   enquiry is at `reports/licence_enquiry_iiit.md`, to be sent if the thesis is
-   submitted, published, or pushed publicly with the data or trained weights.
-   **Note: the GitHub repo is now public**, so revisit this before the printed data
-   or models trained on it are committed.
+4. **Printed-domain licence - RESOLVED by changing dataset (2026-11-22).**
+   Synthetic-R-Urdu stated no licence; UTRSet-Real states **CC BY-NC-SA 4.0,
+   academic and research use only**. Obligations that now apply: cite the UTRNet
+   paper, non-commercial use only, and any redistributed derivative - including
+   trained weights - carries the same licence. `reports/licence_enquiry_iiit.md`
+   is no longer needed and is kept only as a record.
 5. **Full-page images are out of scope.** The CRNN reads one text line. Page
    support needs line segmentation, which is a separate stage and deliberately not
    part of the comparison. `scripts/predict_image.py` warns on page-like input.
@@ -228,8 +237,12 @@ Do not re-derive these. Read them.
 
 ### Decisions already made - do not silently reopen
 
-- **Printed stays word-level** (Synthetic-R-Urdu), handwritten stays line-level
-  (NUST-UHWR). Two separate tasks.
+- **Printed is line-level** (UTRSet-Real) and handwritten is line-level
+  (NUST-UHWR). Changed on 2026-11-22, with the user's agreement: the previous
+  choice, Synthetic-R-Urdu (word-level), cannot be downloaded - its CDN is
+  unreachable - and states no licence while this repo is public. Reasons and
+  alternatives in `reports/experiment_log.md` (2026-11-22). Still two separate
+  tasks on two different corpora.
 - **Normalization: NFKC, plus folding Arabic letter variants to Urdu forms.**
   Diacritics kept. Digits NOT folded. Genuine Urdu letters (آ ؤ ئ ھ ے) NOT folded.
   Evidence in `reports/dataset_card.md`.
@@ -263,6 +276,22 @@ an in-domain figure. Shown a phone photo of a ruled notebook page, the model
 produces noise; with contrast clean-up it produces recognisable words with heavy
 character errors. Evidence and numbers in `reports/experiment_log.md`
 (2026-11-15). The same caveat will apply to the VLM.
+
+**UTRSet-Real** (printed, real scans), from the UTRNet project (Rahman, Ghosh &
+Arora, ICDAR 2023), **CC BY-NC-SA 4.0 - academic use only, cite the paper**.
+`UTRSet-Real.zip`, 211,701,799 bytes, MD5 `38992ee7031c39bd61755ffc60aaf992`.
+11,161 line images at their natural scan size (322 distinct heights), so the
+loader resizes to height 64.
+
+**Usable counts: 8,069 train / 986 val / 2,096 test = 11,151.** Ten training
+records are excluded, each too narrow at height 64 for CTC; five of them are not
+text lines at all. None is in test. The validation split is carved from train
+**by book** (12 books, seed 42) because the dataset ships none; a line-level
+carve would be optimistic since lines from one page share a scan and a font.
+
+Vocabulary: **151 characters, 152 CTC outputs**, train only, 0 CER floor.
+Pixel statistics are its own - mean 0.570364, std 0.195030, background 0.714 -
+because these are grey book scans, not white paper.
 
 **Known data limitation to report in threats to validity:** the Zenodo record
 documents label noise - spelling variation, punctuation inconsistency, unclear

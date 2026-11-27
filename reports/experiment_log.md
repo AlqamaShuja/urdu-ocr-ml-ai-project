@@ -819,3 +819,107 @@ official NUST-UHWR test split. It does not describe performance on photographs,
 other writers, other paper or other capture conditions, and this run is concrete
 evidence of that gap. The same caveat will apply to the VLM, which is why both
 models must be shown the same inputs.
+
+## 2026-11-22 - Printed domain started: UTRSet-Real replaces Synthetic-R-Urdu
+
+Experiment group 1 (CRNN on printed Urdu) was begun. The printed dataset was
+changed, the pipeline was extended to handle it, and the tiny overfit test
+passed. **No training result yet** - the real run is on Colab.
+
+### Why the dataset changed
+
+The recorded choice was IIIT Synthetic-R-Urdu (word level). Two things against it:
+
+1. **It cannot be downloaded.** `ilocr.iiit.ac.in` answers and 302-redirects every
+   download to `cdn.iiit.ac.in` (14.139.82.19), which answers nothing - not ping,
+   not port 80, not port 443. Checked repeatedly, with and without the sandbox,
+   while github.com answered normally from the same shell. The CDN is down or
+   blocked, not misconfigured on our side.
+2. **It states no licence at all**, and this repository is public. That was
+   already open issue 4.
+
+Alternatives verified from their official pages, not from memory:
+
+| | Synthetic-R-Urdu | UTRSet | RAVI |
+| --- | --- | --- | --- |
+| granularity | word | **line** | word |
+| size | 587k words | 11k real + 20k synth lines | 99k words |
+| licence | **none stated** | CC BY-NC-SA 4.0, academic | CC BY 4.0 |
+| real or synthetic | synthetic | **real + synthetic** | synthetic |
+| downloadable | no | yes | yes |
+
+The user chose **UTRSet-Real**. This reopens a decision recorded in CLAUDE.md
+("printed stays word-level"), deliberately and with the user's agreement.
+
+**What the change buys.** The granularity mismatch flagged as unresolved in the
+dataset card disappears: printed and handwritten are now both line-level, both at
+input height 64. The printed side is now **real scanned text** rather than
+synthetic, which is a stronger claim. And the licence is stated.
+
+**What it costs.** Far less printed data than 587k words, and a non-commercial
+licence that the trained weights inherit.
+
+### Audit findings (full detail in reports/dataset_card.md)
+
+- 11,161 images; shipped splits train 9,065 / test 2,096; **no validation split**
+- The ground truth is **not reliably tab-separated**: 18 training lines use a
+  space, and 12 labels contain a stray tab. A tab split mis-parses 30 records and
+  reports 12 images as "missing". Parsing the file name as the first
+  whitespace-delimited token reads all 11,161 with none missing.
+- The authors split **by book** - 108 against 23, no book in both.
+- Heights are **not fixed**: 322 distinct heights in train. The loader must resize.
+- 0 duplicate images across train/test; 30 shared transcriptions, mostly numerals.
+- 0 characters appear in test but not train.
+
+### Decisions taken, with their reasons
+
+1. **Validation carved by book, not by line**, 12 books, 986 lines, fixed seed 42.
+   Lines from one page share a scan, a font and a typesetter; a line-level split
+   would make validation optimistic.
+2. **Input height 64**, the same as handwritten, so the two CRNNs differ in their
+   data and not in their input resolution. (Synthetic-R-Urdu would have forced 32.)
+3. **Ten training records excluded**, each too narrow at height 64 to give CTC
+   enough frames - the loss would be infinite. Five are not text lines at all:
+   they are taller than they are wide. None is in test, so the test figure stays
+   over the full official 2,096 lines.
+4. **Per-dataset pixel statistics.** Measured over the 8,069 training images only:
+   mean **0.570364**, std **0.195030**, against 0.953208 / 0.186242 for
+   handwritten. These are scans of old books on grey paper - only 4.3% of pixels
+   are brighter than 200/255. Padding uses the modal pixel, **0.714**, not white.
+5. **UTRSet-Synth downloaded but not used.** Giving the CRNN 20k extra synthetic
+   lines that the VLM will not get would measure training data, not models.
+
+### Code changes
+
+- `src/data/prepare_dataset.py`: a reader registry, the UTRSet-Real parser, the
+  by-book validation carve, and exclusions that may be declared for any split.
+- `src/crnn/dataset.py`: opt-in `resize_to_height`, a configurable
+  `background_value`, and `effective_width()` so frame counts and width buckets
+  are computed from the resized width. Default off, so the handwritten run is
+  unchanged and still reproducible.
+- `src/crnn/train.py`: `dataset_kwargs()` - one definition of the loader settings.
+  `src/crnn/evaluate.py` imports it rather than keeping its own copy, because
+  preprocessing that differs between training and evaluation does not raise an
+  error, it silently scores a model on inputs it never saw.
+- `scripts/overfit_test.py`: takes `--config`, so it tests the real preprocessing.
+- `configs/crnn_printed.yaml`, `notebooks/02_colab_crnn_printed.ipynb` added. The
+  notebook writes checkpoints **straight to Drive** every epoch, which closes
+  open issue 3.
+
+### Verification so far
+
+| check | result |
+| --- | --- |
+| manifests | train 8,069 / val 986 / test 2,096 = 11,151 |
+| vocabulary | 151 chars, 152 CTC outputs, **0 CER floor** |
+| `scripts/test_evaluation.py` | 67 passed, 0 failed |
+| tiny overfit, 8 samples, 300 steps, printed config | **PASSED** - loss 33.48 -> 0.0044, CER 0.0000, 8/8 exact |
+| 2-epoch smoke, 200 train / 50 val, CPU | ran clean; padding 65.9% -> 12.8% by bucketing; val CER 1.0000 |
+
+The smoke run's CER 1.0000 is **expected, not a failure**: two epochs over 200
+samples never leaves the all-blanks phase. It tests the machinery only - the same
+lesson as 2026-11-12, that a diagnostic must be long enough to reach the regime it
+claims to measure. Its checkpoints were deleted.
+
+**Next:** run `notebooks/02_colab_crnn_printed.ipynb` on a Colab T4. Nothing may
+be reported for the printed domain until that finishes.

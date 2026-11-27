@@ -39,7 +39,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.crnn.dataset import LineImageDataset, collate_batch  # noqa: E402
-from src.crnn.decode import greedy_decode  # noqa: E402
+from src.crnn.decode import greedy_decode
+from src.crnn.train import dataset_kwargs  # one definition, shared  # noqa: E402
 from src.crnn.model import CRNN  # noqa: E402
 from src.data.vocabulary import Vocabulary  # noqa: E402
 from src.evaluation.metrics import evaluate as score  # noqa: E402
@@ -84,10 +85,8 @@ def main() -> int:
         manifests / f"{dataset_name}_{args.split}.csv",
         vocabulary,
         project_root=PROJECT_ROOT,
-        text_column=data_cfg["text_column"],
-        expected_height=int(data_cfg["image_height"]),
-        flip_horizontal=bool(data_cfg.get("flip_horizontal", True)),
         limit=args.limit,
+        **dataset_kwargs(data_cfg),
     )
     loader = DataLoader(
         dataset, batch_size=args.batch_size, shuffle=False, collate_fn=collate_batch
