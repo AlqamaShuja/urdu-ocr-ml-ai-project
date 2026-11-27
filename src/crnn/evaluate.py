@@ -197,8 +197,11 @@ def main() -> int:
         "decoding": "greedy, no external language model",
         "split": args.split,
         "dataset": dataset_name,
-        "domain": "handwritten",
-        "granularity": "line",
+        # Read from the manifest, never hardcoded. These were fixed strings until
+        # 2026-11-28, which labelled the printed run's metrics "handwritten" - the
+        # kind of error that reaches a results table unnoticed.
+        "domain": dataset.rows[0]["domain"],
+        "granularity": dataset.rows[0]["granularity"],
         "checkpoint": str(args.checkpoint),
         "checkpoint_epoch": checkpoint["epoch"],
         "n_parameters": model.n_parameters(),

@@ -45,7 +45,7 @@ handwritten text under one identical evaluation protocol?
 
 | # | Model | Domain | Data | Granularity | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | CRNN + CTC | Printed | **UTRSet-Real** | **line** | pipeline ready, **not yet trained** |
+| 1 | CRNN + CTC | Printed | **UTRSet-Real** | **line** | **DONE - test CER 0.1002, WER 0.3908** |
 | 2 | VLM | Printed | **UTRSet-Real** | **line** | not started |
 | 3 | CRNN + CTC | Handwritten | NUST-UHWR | line | **DONE - test CER 0.1068, WER 0.3829** |
 | 4 | VLM | Handwritten | NUST-UHWR | line | not started |
@@ -104,8 +104,13 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | Printed data (**UTRSet-Real**) | **downloaded, audited, manifests + vocabulary built** |
 | CRNN printed pipeline (resize, per-dataset pixel stats, config) | **complete** |
 | CRNN printed tiny overfit test | **PASSED** - CER 0.0000, 8/8 exact |
-| CRNN printed real training run | **not started** - `notebooks/02_colab_crnn_printed.ipynb` |
+| CRNN printed real training run | **complete** - test CER 0.1002, WER 0.3908 |
 | VLM - anything at all | **not started**, see docs/VLM.md |
+
+**Both CRNN baselines are finished.** Printed: test CER **0.1002**, WER
+**0.3908** on the 2,096-line UTRSet-Real test split, checkpoint
+`crnn_printed_best.pt` (epoch 23, val CER 0.0915), Colab T4, 29.8 min. Details in
+`reports/experiment_log.md` (2026-11-28) and `docs/CRNN.md`.
 
 **The handwritten CRNN baseline is finished.** Test CER **0.1068**, WER **0.3829**
 on the 1,061-line official test split, from checkpoint
@@ -136,10 +141,13 @@ things that can silently break. It produces no research numbers. See the
 
 ## Open issues
 
-1. **CRNN latency and peak GPU memory must be re-measured on GPU.** The test run
-   was evaluated on CPU because that session had no GPU. CER and WER are
-   unaffected, but the latency figure (371.2 ms/image, batch 1, CPU) cannot be
-   compared with a GPU-measured VLM number.
+1. **The HANDWRITTEN CRNN's latency must be re-measured on GPU.** It is 371.2 ms
+   on CPU; the printed one is 12.7 ms on a T4, so the two domains are not
+   comparable with each other or with a VLM number. Re-running
+   `src/crnn/evaluate.py --split test --device cuda` on the frozen handwritten
+   checkpoint is not a second look at test data: decoding is deterministic and
+   CER must come back as exactly 0.1068. If it does not, something is wrong.
+   Peak GPU memory for printed is known: 2,827 MB.
 2. **Two test-split records look mislabelled**, `02786.jpg` and `02792.jpg`: the
    model predicts fluent Urdu unrelated to the reference, which a CTC model with
    no language model cannot invent. Inspect the images; if confirmed, record them

@@ -282,8 +282,33 @@ instead of 110.
 | manifests, vocabulary | built; 152 CTC outputs, 0 CER floor |
 | tiny overfit, 8 samples | **PASSED** - CER 0.0000, 8/8 exact, loss 33.48 -> 0.0044 |
 | 2-epoch CPU smoke | machinery clean; bucketing cut padding 65.9% -> 12.8% |
-| **real training run** | **NOT RUN** - `notebooks/02_colab_crnn_printed.ipynb` |
-| test CER / WER | **not measured. Do not write a number here until the run finishes.** |
+| 2-epoch CPU smoke | machinery clean (its val CER of 1.0000 is the all-blanks phase, not a failure) |
+| **real training run** | **DONE** - Colab T4, 30 epochs, 29.8 min, commit `e29649b` |
+| **test CER / WER** | **0.1002 / 0.3908** over the official 2,096 lines |
 
-The smoke run's val CER of 1.0000 is the all-blanks phase, not a failure: two
-epochs over 200 samples never leaves it.
+### Result - printed, 2026-11-28
+
+| | |
+| --- | --- |
+| **test CER** | **0.1002** (raw 0.1002) |
+| **test WER** | **0.3908** (raw 0.3908) |
+| characters | S=3,671 D=3,868 I=2,360 H=91,296, ref_len=98,835 |
+| words | S=6,223 D=1,031 I=1,066 H=14,034, ref_len=21,288 |
+| exact matches | 215 / 2,096 |
+| checkpoint | `crnn_printed_best.pt`, epoch 23, val CER 0.0915 |
+| latency | 12.7 ms/image, batch 1, Tesla T4 |
+| peak GPU memory | 2,827 MB |
+| decoding | greedy, no language model |
+
+Validation CER fell steeply to epoch 9, improved slowly to epoch 23, then drifted
+and worsened by epoch 30 while training loss kept falling - ordinary overfitting.
+30 epochs was enough, unlike the handwritten run.
+
+Deletions slightly exceed substitutions, so the model drops a character more
+often than it misreads one. The five worst samples are all one- or two-word
+fragments, where CER's denominator is tiny; that is the metric on short
+references, not a separate failure mode.
+
+**Do not put the printed and handwritten CERs in a table without naming the
+datasets.** They are different corpora; the thesis compares CRNN against VLM
+within each domain.

@@ -923,3 +923,97 @@ claims to measure. Its checkpoints were deleted.
 
 **Next:** run `notebooks/02_colab_crnn_printed.ipynb` on a Colab T4. Nothing may
 be reported for the printed domain until that finishes.
+
+## 2026-11-28 - CRNN printed baseline COMPLETE: test CER 0.1002, WER 0.3908
+
+Experiment group 1 is finished. Run on Colab, **Tesla T4 (15.6 GB)**, from commit
+`e29649b`, config `configs/crnn_printed.yaml`, notebook
+`notebooks/02_colab_crnn_printed.ipynb`.
+
+The Colab build reproduced the local one exactly: train 8,069 / val 986 /
+test 2,096, the same 10 exclusions, the same 12 held-out books, 152 CTC outputs,
+CER floor 0.0000. The by-book validation carve is therefore deterministic across
+machines, as intended.
+
+### Training
+
+30 epochs, **1,785.6 s (29.8 min)**, peak GPU memory **2,827 MB**, mixed
+precision on, width bucketing cut padding from 45.2% to **0.3%**.
+
+| | |
+| --- | --- |
+| best epoch | **23** |
+| best val CER | **0.0915** |
+| best val WER | 0.3808 |
+
+Validation CER fell steeply to epoch 9, improved slowly to epoch 23, then drifted
+sideways and worsened at epoch 30 (0.1097) while training loss kept falling to
+0.0382 - ordinary overfitting. **30 epochs was enough here**, unlike the
+handwritten run which was still improving when it stopped.
+
+### Test - measured once, on the official 2,096-line split
+
+| | |
+| --- | --- |
+| **CER** | **0.1002** (raw 0.1002) |
+| **WER** | **0.3908** (raw 0.3908) |
+| characters | S=3,671 D=3,868 I=2,360 H=91,296, ref_len=98,835 |
+| words | S=6,223 D=1,031 I=1,066 H=14,034, ref_len=21,288 |
+| exact matches | 215 / 2,096 |
+| parameters | 8,785,176 |
+| latency | **12.7 ms/image**, batch 1, **on T4** |
+| throughput | 127.8 images/s at batch 16 |
+
+Greedy decoding, no language model. Normalized and raw scores agree to five
+decimal places, which is expected: this corpus is already in Urdu forms, so
+normalization changes almost nothing.
+
+Deletions slightly exceed substitutions (3,868 against 3,671), so the model more
+often drops a character than reads it wrongly.
+
+### The five worst samples are all very short lines
+
+`۸` read as `۱۹`; `پیپس` as `یگ گیتداا`; `1` as `۴2`; `کتاب` as `س ےمتا`;
+`ٹیکس` as `نگگگش`. Every one is a fragment of one or two words - page numbers,
+headers, captions. CER is a ratio, so a reference of one character scores 2.0
+from a two-character prediction. **This is a property of the metric on short
+references, not a distinct failure mode**, and the corpus-aggregated CER already
+weights these correctly. Worth a sentence in the write-up, no more.
+
+### Both CRNN baselines, side by side
+
+| | printed (UTRSet-Real) | handwritten (NUST-UHWR) |
+| --- | --- | --- |
+| test CER | **0.1002** | **0.1068** |
+| test WER | **0.3908** | **0.3829** |
+| test lines | 2,096 | 1,061 |
+| best val CER | 0.0915 (epoch 23) | 0.1077 (epoch 30) |
+| training time | 29.8 min, T4 | see 2026-11-14 |
+| parameters | 8,785,176 | 8,763,630 |
+| latency, batch 1 | 12.7 ms (**T4**) | 371.2 ms (**CPU**) |
+
+**These two numbers must not be presented as a comparison.** They are different
+corpora - real printed books against handwritten pages - with different writers,
+different noise and different test-set sizes. The table above states which is
+which, and the thesis compares CRNN against VLM *within* each domain. That the
+two CERs land within 0.7 points of each other is a coincidence of two datasets,
+not a finding.
+
+### A bug this run exposed
+
+`src/crnn/evaluate.py` hardcoded `"domain": "handwritten"` in the metrics JSON,
+so `crnn_printed_test.json` was written claiming the printed run was
+handwritten. CER and WER are unaffected - the field is a label - but it would
+have reached a results table unnoticed. Now read from the manifest, which carries
+`domain` and `granularity` per row. The JSON on Drive still has the wrong label
+and should be regenerated, or corrected by hand against this entry.
+
+### Still outstanding
+
+**Latency is not yet comparable between the two domains.** The printed figure is
+12.7 ms on a T4; the handwritten one is 371.2 ms on CPU. The handwritten
+checkpoint must be re-evaluated on a GPU to get a comparable number. Re-running
+`evaluate.py` on the handwritten test split is **not** a second look at test data
+in any meaningful sense: the checkpoint is frozen, decoding is deterministic, and
+CER must come back as exactly 0.1068. **If it does not, something is wrong and
+that is itself worth knowing.**
