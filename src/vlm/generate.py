@@ -100,7 +100,8 @@ def load_model_and_processor(
         model_id,
         revision=revision,
         quantization_config=quantization,
-        torch_dtype=dtype,
+        # transformers v5 renamed torch_dtype -> dtype (works since 4.56).
+        dtype=dtype,
         attn_implementation=model_cfg.get("attn_implementation", "sdpa"),
         device_map={"": 0} if device == "cuda" else None,
     )

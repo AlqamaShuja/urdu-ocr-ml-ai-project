@@ -168,7 +168,8 @@ def main() -> int:
             bnb_4bit_use_double_quant=True,
             bnb_4bit_compute_dtype=torch.float16,  # T4: no bf16
         ),
-        torch_dtype=torch.float16,
+        # transformers v5 renamed torch_dtype -> dtype (works since 4.56).
+        dtype=torch.float16,
         attn_implementation=model_cfg.get("attn_implementation", "sdpa"),
         device_map={"": 0},
     )

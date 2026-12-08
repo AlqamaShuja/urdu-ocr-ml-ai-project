@@ -1428,3 +1428,29 @@ typically recover within roughly a day, not guaranteed).
 
 **Local checks:** both notebooks parse as JSON (31 and 29 cells);
 `src/vlm/generate.py` py_compile clean; 67/67 evaluation tests still passing.
+
+---
+
+## 2026-12-09 - transformers v5 compatibility fixes, before any model load
+
+**Observed on the user's first Colab install** (free GPU quota had recovered
+overnight; the 2026-12-08 exhaustion resolved itself): the `-U` install brought
+**transformers 5.27.0**, accelerate 1.16.0, peft 0.22.0, bitsandbytes 0.50.2,
+jiwer 3.1.0 (pinned). Two breakages surfaced in the install cell itself, both
+fixed before any model was loaded:
+
+1. **`jiwer` exposes no `__version__` attribute** - the version-print loop in
+   the install cell of notebooks 03 and 04 crashed (AttributeError). Both
+   notebooks now read every version from `importlib.metadata.version(...)`,
+   which works regardless of module attributes.
+2. **transformers v5 renamed `from_pretrained(torch_dtype=...)` to `dtype=`**
+   (rename shipped in 4.56, old name dropped/unreliable in v5). `src/vlm/
+   generate.py` and `src/vlm/finetune.py` now pass `dtype=`; both notebooks
+   install `-U` transformers, so the installed version is always >= 4.56 and
+   the new name is safe.
+
+Also observed, judged harmless, and noted in both notebooks' install cell text:
+pip warns that preinstalled `datasets 5.0.1` wants `huggingface-hub <2.0` while
+2.6.0 is installed - this project never imports `datasets`.
+
+No run, no numbers: nothing model-side has executed yet.
