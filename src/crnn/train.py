@@ -2,13 +2,13 @@
 
 Local smoke run, a few minutes on CPU:
 
-    python -m src.crnn.train --config configs/crnn_handwritten.yaml ^
+    python -m src.crnn.train --config configs/crnn_printed.yaml ^
         --limit-train 300 --limit-val 100 --epochs 2 --batch-size 8 ^
         --run-name smoke_local
 
 Full run, on a Colab GPU:
 
-    python -m src.crnn.train --config configs/crnn_handwritten.yaml ^
+    python -m src.crnn.train --config configs/crnn_printed.yaml ^
         --device cuda --amp --num-workers 2
 
 ### What this script guarantees
@@ -80,9 +80,15 @@ def dataset_kwargs(data_cfg: dict) -> dict:
         "expected_height": int(data_cfg["image_height"]),
         "flip_horizontal": bool(data_cfg.get("flip_horizontal", True)),
         # Printed scans arrive at their natural size and must be scaled to the
-        # model's height; the handwritten set already ships at 64, so it is off
+        # model's height; the handwritten set already shipped at 64, so it was off
         # by default and that run stays reproducible.
         "resize_to_height": bool(data_cfg.get("resize_to_height", False)),
+        # The NUST-UHWR fallbacks stay even though the handwritten domain left the
+        # project on 2026-12-08: the finished crnn_handwritten_best.pt checkpoint
+        # (served by the out-of-repo demo app) carries a config WITHOUT explicit
+        # pixel keys, so it standardises through these defaults. Removing them
+        # would silently break that checkpoint. configs/crnn_printed.yaml sets
+        # both keys explicitly and never reaches these defaults.
         "pixel_mean": float(data_cfg.get("pixel_mean", NUST_UHWR_PIXEL_MEAN)),
         "pixel_std": float(data_cfg.get("pixel_std", NUST_UHWR_PIXEL_STD)),
         "background_value": float(data_cfg.get("background_value", RAW_BACKGROUND_VALUE)),

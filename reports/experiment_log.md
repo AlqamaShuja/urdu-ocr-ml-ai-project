@@ -1234,3 +1234,77 @@ Submission mapping as understood: the portal's "Introduction" slot takes
 `Project_Report.docx` (whose Section 1 is the Introduction), the "Literature
 Review" slot takes `Literature_Review.docx`. Supervisor name is still blank in
 both title blocks.
+
+---
+
+## 2026-12-08 - SCOPE CHANGE: handwritten domain removed; project is printed-only
+
+**User decision** (given in this session, in the user's own words): drop the
+handwritten side entirely and proceed with the VLM on printed only. The user
+also pre-approved any downloads the VLM work needs, and stated the results will
+only be run and shown, not published or redistributed (relevant to the
+CC BY-NC-SA licence).
+
+**What the study now is:** CRNN+CTC vs small VLM (zero-shot, then QLoRA
+fine-tuned) on UTRSet-Real printed Urdu lines, one shared evaluation protocol.
+Two experiment groups instead of four.
+
+**Deleted from the repository** (all recoverable; the last commit containing
+them is `feb170e`): `configs/crnn_handwritten.yaml`,
+`data/manifests/nust_uhwr_{train,val,test}.csv`, `nust_uhwr_vocab.json`,
+`nust_uhwr_build.json`, `notebooks/01_colab_crnn_training.ipynb`,
+`scripts/audit_nust_uhwr.py`, `reports/dataset_audit_nust_uhwr.md`, and the
+nust_uhwr reader/exclusions in `src/data/prepare_dataset.py`. The raw data in
+`data/raw/nust_uhwr/` is gitignored and was left on disk; the user can delete it
+to free ~0.5 GB. CLAUDE.md, README.md, docs/CRNN.md, docs/VLM.md and
+reports/dataset_card.md were rewritten to the printed-only scope.
+
+**Deliberately kept:** the `NUST_UHWR_PIXEL_*` constants in
+`src/crnn/dataset.py` and their fallback in `train.dataset_kwargs()`. The
+finished handwritten checkpoint (still served by the out-of-repo demo app at
+`E:\alqama_nust\urdu-ocr-demo`) carries a config without explicit pixel keys and
+standardises through those defaults; removing them would silently break it.
+
+**The handwritten results are not erased, only out of scope.** Test CER 0.1068,
+WER 0.3829 (2026-11-14 entry) remain true, measured numbers. They must not
+appear in any results table of this study.
+
+**Consequences recorded:**
+
+1. The thesis title and research questions narrow to printed Urdu.
+2. `reports/semester_submission/Project_Report.docx` and
+   `Literature_Review.docx` (written 2026-11-29/30) describe the old four-group
+   scope, the NUST-UHWR dataset and its results. They are now out of date with
+   the project and need rewriting before any reuse. Logged as open issue 1 in
+   CLAUDE.md.
+3. The three handwritten-only open issues close as moot: the GPU latency
+   re-measurement (the printed latency, 12.7 ms on a T4, is the comparison
+   anchor now), the two suspect test labels 02786.jpg/02792.jpg, and the
+   handwritten notebook's checkpoint-path claim (notebook deleted).
+4. The out-of-domain generalization evidence (2026-11-15) was measured on the
+   handwritten model. The caveat class still applies to the printed models, but
+   any number quoted for it must say it came from the removed domain.
+
+**Bug found and fixed during the removal:** `scripts/predict_image.py`
+standardised EVERY checkpoint's input with the hardcoded NUST-UHWR pixel
+statistics, so it would have produced silent nonsense with
+`crnn_printed_best.pt` (mean 0.953 applied where 0.570 was trained). It now
+takes pixel statistics and the flip setting from the checkpoint's own config via
+`train.dataset_kwargs()`, the same path the demo app uses. Not a results bug:
+no reported number came from that script.
+
+**Also in this session's cleanup:** accidental junk edits in five `src/crnn`
+files (stray whitespace and a pasted URL in `decode.py` that was a syntax error)
+were reverted, not committed. `.gitignore` now actually ignores
+`outputs/metrics/` - the 2026-11-30 entry said the recovered CSV there was
+gitignored, which was the intent but not the fact until today.
+`scripts/overfit_test.py` and `scripts/ab_test_flip.py` now default to
+`utrset_real` with loader settings taken from `configs/crnn_printed.yaml`
+(previously they defaulted to the deleted handwritten manifests).
+
+**New measurement - normalization evidence on UTRSet-Real** (all 11,151
+manifest records, `text_raw`): NFKC alone changes 101 raw labels; the ground
+truth contains **no Arabic Presentation Forms** (U+FB50-FDFF, U+FE70-FEFF);
+Arabic letter variants are common - U+0647 x498, U+064A x318, U+0624 x228,
+U+0629 x117, U+0623 x99 (~1,260 total). The shared variant folding is therefore
+load-bearing for the VLM comparison on this corpus; details in the dataset card.

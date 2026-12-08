@@ -1,6 +1,6 @@
 """Character vocabulary for the CRNN, with the CTC blank token.
 
-    python -I -m src.data.vocabulary --dataset nust_uhwr --manifests data/manifests
+    python -I -m src.data.vocabulary --dataset utrset_real --manifests data/manifests
 
 **The vocabulary is built from the training split only.** Reading validation or
 test labels to decide the output layer would leak information from data the model

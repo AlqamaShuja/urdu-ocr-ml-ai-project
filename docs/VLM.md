@@ -1,21 +1,24 @@
-# Model B - fine-tuned vision-language model
+# Model B - fine-tuned vision-language model (printed Urdu, UTRSet-Real)
 
 Read [../CLAUDE.md](../CLAUDE.md) first. **Rule 0 applies: update this file whenever
 you change VLM code, the model choice, or results.**
 
----
-
-## Status: NOT STARTED
-
-Nothing exists yet. `src/vlm/` contains only `__init__.py`. No model has been
-downloaded, loaded, evaluated or fine-tuned. No candidate has been verified.
-
-**Do not write training code before completing the verification below.** The
-project brief is explicit that the candidate model must not be assumed feasible.
+Since 2026-12-08 the project is **printed-only** (the handwritten domain was
+removed; see `reports/experiment_log.md`). The VLM is compared against the
+finished CRNN printed baseline: test CER 0.1002, WER 0.3908
+([CRNN.md](CRNN.md)).
 
 ---
 
-## Verify before writing any code
+## Status
+
+Nothing has been trained. `src/vlm/` holds the code and `configs/vlm_printed.yaml`
+the settings, but **no zero-shot baseline and no fine-tune has been run yet**.
+Results tables stay empty until a run happens.
+
+---
+
+## Verify before training
 
 The candidate named in the original project brief is **Qwen2.5-VL-3B-Instruct**
 (<https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct>). It is a candidate, not a
@@ -24,8 +27,8 @@ decision. Check and **record each answer in `reports/experiment_log.md`**:
 1. **Availability and licence.** Is it still published? What licence? Does it
    permit academic use and publishing results?
 2. **Urdu suitability.** Does it produce anything sensible for Urdu Nastaliq at
-   all? Run a handful of zero-shot examples on real NUST-UHWR images before
-   committing to it.
+   all? Run a handful of zero-shot examples on real UTRSet-Real line images
+   before committing to it.
 3. **Transformers version.** Which version supports this model class? Pin it.
 4. **Memory, honestly measured.** Minimum practical VRAM for (a) inference and
    (b) LoRA fine-tuning, with the image resolution this project actually uses.
@@ -50,8 +53,7 @@ methodological decision - not a shortcoming.
 - **Kaggle Notebooks is the fallback** if Colab quota runs out: ~30 GPU hours per
   week, T4 x2 or P100. The code is portable; the notebook setup differs.
 - Colab sessions die. Checkpoints and adapters must be written to Drive **every
-  save**, not copied at the end (this exact mistake already cost a CRNN run - see
-  open issue 1 in CLAUDE.md).
+  save**, not copied at the end (this exact mistake already cost a CRNN run).
 
 ---
 
@@ -59,19 +61,23 @@ methodological decision - not a shortcoming.
 
 The research question is a controlled comparison. These are not style preferences.
 
-1. **Same examples.** Read the same manifests the CRNN uses:
-   `data/manifests/nust_uhwr_{train,val,test}.csv`. Do not re-split, do not
+1. **Same examples.** Read the same manifests the CRNN used:
+   `data/manifests/utrset_real_{train,val,test}.csv`. Do not re-split, do not
    re-sample, do not drop samples the CRNN kept.
 2. **Same metric code.** Score with `src/evaluation/metrics.py` via
    `normalize_for_eval`. Do not write a second CER function.
-3. **NFKC matters more for the VLM than for the CRNN.** The ground truth contains
-   Arabic Presentation Forms - single code points encoding whole ligatures
-   (U+FDF2 ﷲ x74, U+FDFA ﷺ x71, U+FE85 ﺅ x9). A generative model will emit the
-   spelled-out letters, not the ligature code point. **Without NFKC it would be
-   scored wrong for output that is visually and semantically correct.** The CRNN
-   does not have this problem because it predicts from a fixed vocabulary. This
-   asymmetry is exactly why normalization is shared, and it is worth stating in
-   the thesis.
+3. **Normalization matters more for the VLM than for the CRNN.** Measured on the
+   UTRSet-Real manifests (2026-12-08, all 11,151 records, raw labels): the ground
+   truth contains **no Arabic Presentation Forms**, but it does contain **Arabic
+   letter variants** that Urdu usually writes with different code points -
+   U+0647 ARABIC HEH x498, U+064A ARABIC YEH x318, U+0624 WAW-HAMZA x228,
+   U+0629 TEH MARBUTA x117, U+0623 ALEF-HAMZA x99 - and NFKC alone changes 101
+   raw labels. A generative model will often emit the visually identical
+   Urdu-preferred letter (ہ, ی) where the ground truth has the Arabic code
+   point; without the shared variant folding it would be scored wrong for
+   output a human cannot distinguish from correct. The CRNN cannot make this
+   error class because it predicts from the training vocabulary. This asymmetry
+   is exactly why normalization is shared, and it is worth stating in the thesis.
 4. **No external language model on one side only.** The CRNN uses greedy CTC with
    no LM. Keep VLM generation settings plain and documented - no retrieval, no
    reranking, no second pass the CRNN does not get.
@@ -85,8 +91,8 @@ The research question is a controlled comparison. These are not style preference
    rule, not ad hoc per sample, and keep the raw generation alongside the cleaned
    one.
 8. **Measure latency and peak GPU memory on the same device class as the CRNN's**
-   measurements, or those columns cannot be compared. The CRNN will need a GPU
-   inference measurement for this reason.
+   measurements. The CRNN printed numbers exist on a Tesla T4 (12.7 ms/image at
+   batch 1; training peak 2,827 MB), so the VLM must be measured on a T4 too.
 
 ---
 
@@ -95,7 +101,7 @@ The research question is a controlled comparison. These are not style preference
 Work in this order; do not skip ahead.
 
 1. **Verify** the candidate (the six questions above). Record answers.
-2. **Load and run zero-shot** on a handful of real NUST-UHWR images. Save the
+2. **Load and run zero-shot** on a handful of real UTRSet-Real images. Save the
    predictions. Confirm the model produces Urdu at all.
 3. **Zero-shot baseline** on the validation split, scored with the shared metrics.
    Save predictions. Label clearly as zero-shot.
@@ -104,20 +110,22 @@ Work in this order; do not skip ahead.
    full run.
 6. **Save** the exact base model ID and revision, the adapter, the prompt, all
    generation settings, and the logs.
-7. **Evaluate once on test**, after selection is final.
-8. Report zero-shot and fine-tuned as separate rows.
+7. **Evaluate once on test**, after selection is final: zero-shot and fine-tuned,
+   one pass each, the same discipline the CRNN followed.
+8. Report zero-shot and fine-tuned as separate rows next to the CRNN row.
 
 ---
 
-## Expected files (none exist yet)
+## Files
 
 | File | Purpose |
 | --- | --- |
-| `src/vlm/prepare_data.py` | manifests to the model's expected input format |
-| `src/vlm/finetune.py` | LoRA/PEFT training |
-| `src/vlm/evaluate.py` | generation + shared metrics, zero-shot and fine-tuned |
-| `configs/vlm.yaml` | model id and revision, prompt, generation settings, LoRA config |
-| `notebooks/02_colab_vlm.ipynb` | Colab runner |
+| `src/vlm/data.py` | manifests -> prompt/image/label records for the model |
+| `src/vlm/generate.py` | loading, generation, documented output cleaning |
+| `src/vlm/finetune.py` | QLoRA training (runs on Colab, not locally) |
+| `src/vlm/evaluate.py` | generation + shared metrics; `--label zero_shot/fine_tuned` |
+| `configs/vlm_printed.yaml` | model id and revision, prompt, generation settings, LoRA config |
+| `notebooks/03_colab_vlm_printed.ipynb` | Colab runner |
 
 ---
 

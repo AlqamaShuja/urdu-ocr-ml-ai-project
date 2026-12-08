@@ -85,6 +85,13 @@ RAW_BACKGROUND_VALUE = 1.0
 # (515,685,248 pixels). Validation and test were not touched, so no information
 # leaks from them into the input scaling.
 #
+# KEPT although the handwritten domain left the project on 2026-12-08: these are
+# the fallback defaults in train.dataset_kwargs(), and the finished
+# crnn_handwritten_best.pt checkpoint (served by the out-of-repo demo app at
+# E:\alqama_nust\urdu-ocr-demo) carries a config without explicit pixel keys, so
+# it standardises through them. Deleting these would break that checkpoint
+# silently.
+#
 # WHY THIS MATTERS. Raw images have mean 0.953 and standard deviation 0.186:
 # 93% of pixels are near-white paper and the ink that carries all the signal is
 # about 7%. A CNN fed an almost-constant 0.95 is badly conditioned, and this

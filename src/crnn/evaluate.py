@@ -1,6 +1,6 @@
 """Evaluate a trained CRNN checkpoint on a held-out split.
 
-    python -m src.crnn.evaluate --checkpoint outputs/checkpoints/crnn_handwritten_best.pt ^
+    python -m src.crnn.evaluate --checkpoint outputs/checkpoints/crnn_printed_best.pt ^
         --split test
 
 **Run this on `test` exactly once, when model selection is finished.** Every

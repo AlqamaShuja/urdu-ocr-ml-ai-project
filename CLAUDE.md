@@ -3,8 +3,8 @@
 You are working on a Master's thesis project. Read this file fully before acting.
 It is the entry point; the two detail files are:
 
-- **[docs/CRNN.md](docs/CRNN.md)** - Model A, the CRNN baseline. Built and working.
-- **[docs/VLM.md](docs/VLM.md)** - Model B, the vision-language model. Not started.
+- **[docs/CRNN.md](docs/CRNN.md)** - Model A, the CRNN baseline. Built, trained, done.
+- **[docs/VLM.md](docs/VLM.md)** - Model B, the vision-language model. In progress.
 
 ---
 
@@ -34,29 +34,31 @@ you have not run.
 ## The project
 
 **Title:** Comparative Evaluation of CRNN and Fine-Tuned Vision-Language Models
-for Printed and Handwritten Urdu Text Recognition.
+for Printed Urdu Text Recognition.
 Master's in ML/AI, NUST (PNEC).
 
 **Question:** how do a CRNN+CTC baseline and a parameter-efficiently fine-tuned
-small VLM compare on Urdu text recognition, measured separately on printed and
-handwritten text under one identical evaluation protocol?
+small VLM compare on printed Urdu text recognition, under one identical
+evaluation protocol?
 
-**Four experiment groups.** No assumed winner.
+**SCOPE CHANGE 2026-12-08: the handwritten domain was removed**, at the user's
+direction, after its CRNN baseline was already finished. Everything handwritten
+(NUST-UHWR manifests, config, notebook, audit) was deleted in one commit and is
+recoverable from git history (the state before removal is commit `feb170e`).
+The handwritten results (test CER 0.1068, WER 0.3829) stay recorded in
+`reports/experiment_log.md` but are **not part of the study** and must not
+appear in any results table. Consequences are listed in the 2026-12-08 log
+entry - including that the already-written semester submissions in
+`reports/semester_submission/` still describe the old four-group scope.
 
-| # | Model | Domain | Data | Granularity | Status |
-| --- | --- | --- | --- | --- | --- |
-| 1 | CRNN + CTC | Printed | **UTRSet-Real** | **line** | **DONE - test CER 0.1002, WER 0.3908** |
-| 2 | VLM | Printed | **UTRSet-Real** | **line** | not started |
-| 3 | CRNN + CTC | Handwritten | NUST-UHWR | line | **DONE - test CER 0.1068, WER 0.3829** |
-| 4 | VLM | Handwritten | NUST-UHWR | line | not started |
+**Two experiment groups.** No assumed winner.
 
-The comparison is made **within** each domain. Printed and handwritten numbers are
-never compared to each other, averaged, or put on a shared axis without naming the
-datasets: they are different corpora, one real printed and one handwritten.
+| # | Model | Data | Granularity | Status |
+| --- | --- | --- | --- | --- |
+| 1 | CRNN + CTC | **UTRSet-Real** | line | **DONE - test CER 0.1002, WER 0.3908** |
+| 2 | VLM (zero-shot, then LoRA fine-tuned) | **UTRSet-Real** | line | code written, nothing run |
 
-Since 2026-11-22 both domains are **line-level at input height 64**, so they no
-longer differ in granularity or image resolution. That removes a confound; it does
-not make the two corpora comparable.
+Zero-shot and fine-tuned VLM results are two separate rows, labelled as such.
 
 **The user is a beginner in practical ML with limited time.** Explain steps in
 simple Roman Urdu; write code, comments, filenames and documentation in English.
@@ -68,8 +70,9 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 ## Hard rules - do not violate
 
 1. **Never train, tune, or select on test data.** `src/crnn/train.py` does not open
-   the test manifest at all. Keep it that way. Evaluate on test once, when model
-   selection is final.
+   the test manifest at all. Keep it that way for the VLM too: prompt selection,
+   if any, happens on validation. Evaluate on test once, when selection is final.
+   The CRNN's test evaluation has already happened - do not run it again.
 2. **Both models must be scored by `src/evaluation/`** - the same normalizer and
    the same metric code. If one side is scored differently, the experiment measures
    the scoring, not the models.
@@ -83,44 +86,32 @@ should exist, what to run, what output to expect, and how to troubleshoot.
    the number came from.
 7. **Do not add a web frontend or backend.** This is a research project.
 8. **Ask before large downloads, paid cloud usage, or anything hard to reverse.**
+   (Standing exception given 2026-12-08: downloads needed for the VLM work are
+   pre-approved by the user.)
 9. **No external language model on one side only.** The CRNN uses greedy CTC
    decoding with no language model, because the VLM already contains one. Adding a
    beam-search LM to the CRNN alone would measure language modelling, not reading.
 
 ---
 
-## Current status (last updated 2026-11-15)
+## Current status (last updated 2026-12-08)
 
 | Step | Status |
 | --- | --- |
 | Environment setup and verification | **complete** |
-| Dataset verification from official pages | **complete** |
-| NUST-UHWR downloaded, audited, manifests built | **complete** |
 | Shared normalization + CER/WER code | **complete**, 67 tests passing |
-| CRNN model, dataset, decode, train, evaluate, demo | **complete** |
-| CRNN tiny overfit test | **PASSED** - CER 0.0000, 8/8 exact |
-| CRNN real training run on GPU | **complete** - test CER 0.1068, WER 0.3829 |
-| CRNN GPU latency / memory re-measurement | **outstanding** - latency was taken on CPU |
-| Printed data (**UTRSet-Real**) | **downloaded, audited, manifests + vocabulary built** |
-| CRNN printed pipeline (resize, per-dataset pixel stats, config) | **complete** |
-| CRNN printed tiny overfit test | **PASSED** - CER 0.0000, 8/8 exact |
-| CRNN printed real training run | **complete** - test CER 0.1002, WER 0.3908 |
-| VLM - anything at all | **not started**, see docs/VLM.md |
-| Semester submissions: Project Report (Introduction is its Section 1) and Literature Review (.docx) | **written 2026-11-29, restructured 2026-11-30** into the portal's two upload slots, `reports/semester_submission/`; supervisor name still blank |
+| UTRSet-Real downloaded, audited, manifests + vocabulary built | **complete** |
+| CRNN printed baseline | **DONE - test CER 0.1002, WER 0.3908** (details in docs/CRNN.md) |
+| Handwritten domain | **removed from scope 2026-12-08**; in git history only |
+| Semester submissions (Project Report + Literature Review .docx) | written 2026-11-29/30, `reports/semester_submission/`; **still describe the old four-group scope**; supervisor name blank |
+| VLM code skeleton (src/vlm/, config, notebook) | **written 2026-12-08, nothing run yet** |
+| VLM zero-shot baseline | not run |
+| VLM QLoRA fine-tune | not run |
 
-**Both CRNN baselines are finished.** Printed: test CER **0.1002**, WER
-**0.3908** on the 2,096-line UTRSet-Real test split, checkpoint
-`crnn_printed_best.pt` (epoch 23, val CER 0.0915), Colab T4, 29.8 min. Details in
-`reports/experiment_log.md` (2026-11-28) and `docs/CRNN.md`.
-
-**The handwritten CRNN baseline is finished.** Test CER **0.1068**, WER **0.3829**
-on the 1,061-line official test split, from checkpoint
-`crnn_handwritten_best.pt` (epoch 30, validation CER 0.1077). Greedy decoding, no
-language model. Full details in `reports/experiment_log.md` (2026-11-14) and
-`docs/CRNN.md`.
-
-The checkpoint lives on the user's Google Drive at
-`MyDrive/urdu_ocr/outputs/checkpoints/`, not in this repository.
+The CRNN printed checkpoint `crnn_printed_best.pt` (epoch 23, val CER 0.0915)
+lives on the user's Google Drive at `MyDrive/urdu_ocr/outputs/checkpoints/`, not
+in this repository. Training: Colab T4, 30 epochs, 29.8 min, peak 2,827 MB;
+inference 12.7 ms/image at batch 1 on the T4.
 
 Every other checkpoint in `outputs/checkpoints/` is a diagnostic
 (`smoke_local_*`, `local_demo_*`, `bucket_check_*`, `diag*`) and **must never
@@ -128,49 +119,42 @@ appear in a results table**. Most also predate the image-flip and GroupNorm
 changes and will not load.
 
 **A demo web app exists, outside this repository**, at
-`E:\alqama_nust\urdu-ocr-demo` (FastAPI + React, image upload with in-browser
-cropping). The user asked for it explicitly; rule 7 still holds for *this*
-repository, which is why it is not here and is not a git repository. It imports
-`src/crnn` and `src/data` instead of copying any preprocessing - if you change
-anything under `src/crnn/dataset.py`, its README and `backend/ocr.py` are the
-things that can silently break. It produces no research numbers. See the
-2026-11-15 entry in `reports/experiment_log.md`.
+`E:\alqama_nust\urdu-ocr-demo` (FastAPI + React). The user asked for it
+explicitly; rule 7 still holds for *this* repository. It imports `src/crnn` and
+`src/data` instead of copying any preprocessing - if you change anything under
+`src/crnn/dataset.py` or `train.dataset_kwargs()`, that app is what can silently
+break. It still serves the (now out-of-scope) handwritten checkpoint, which is
+why the `NUST_UHWR_PIXEL_*` fallback constants in `src/crnn/dataset.py` must
+stay. It produces no research numbers.
 
-**Next: the VLM.** Nothing has been started - see `docs/VLM.md`.
+**Next: run the VLM.** Zero-shot first, on Colab - see `docs/VLM.md`.
 
 ---
 
 ## Open issues
 
-1. **The HANDWRITTEN CRNN's latency must be re-measured on GPU.** It is 371.2 ms
-   on CPU; the printed one is 12.7 ms on a T4, so the two domains are not
-   comparable with each other or with a VLM number. Re-running
-   `src/crnn/evaluate.py --split test --device cuda` on the frozen handwritten
-   checkpoint is not a second look at test data: decoding is deterministic and
-   CER must come back as exactly 0.1068. If it does not, something is wrong.
-   Peak GPU memory for printed is known: 2,827 MB.
-2. **Two test-split records look mislabelled**, `02786.jpg` and `02792.jpg`: the
-   model predicts fluent Urdu unrelated to the reference, which a CTC model with
-   no language model cannot invent. Inspect the images; if confirmed, record them
-   in the dataset card. They are in the **test** split, so they must be reported,
-   never quietly removed after the score is known.
-3. **The Colab notebook's checkpoint claim is wrong** (handwritten notebook only;
-   `notebooks/02_colab_crnn_printed.ipynb` writes straight to Drive and is fine).
-   `notebooks/01_colab_crnn_training.ipynb`
-   says in markdown that checkpoints are written to Drive every epoch. They are
-   not: `train.py` writes to `outputs/` inside the session, and a separate cell
-   copies to Drive *after* training. A session that dies mid-training loses
-   everything. **Fix:** point `output.checkpoints_dir` at the mounted Drive path,
-   or add a per-epoch copy. The user already lost a run to this.
-4. **Printed-domain licence - RESOLVED by changing dataset (2026-11-22).**
-   Synthetic-R-Urdu stated no licence; UTRSet-Real states **CC BY-NC-SA 4.0,
-   academic and research use only**. Obligations that now apply: cite the UTRNet
-   paper, non-commercial use only, and any redistributed derivative - including
-   trained weights - carries the same licence. `reports/licence_enquiry_iiit.md`
-   is no longer needed and is kept only as a record.
-5. **Full-page images are out of scope.** The CRNN reads one text line. Page
-   support needs line segmentation, which is a separate stage and deliberately not
-   part of the comparison. `scripts/predict_image.py` warns on page-like input.
+1. **The semester submission documents are out of date with the scope.**
+   `reports/semester_submission/Project_Report.docx` and
+   `Literature_Review.docx` describe four experiment groups and the handwritten
+   results. If they are re-submitted or the thesis is written from them, they
+   must be rewritten to the printed-only scope. Supervisor name is also still
+   blank in both title blocks.
+2. **Printed-domain licence obligations.** UTRSet-Real is **CC BY-NC-SA 4.0,
+   academic and research use only**: cite the UTRNet paper, non-commercial use
+   only, and any redistributed derivative - including trained weights - carries
+   the same licence. Same for any VLM LoRA adapter trained on it.
+   `data/manifests/DATA_LICENCES.md` has the details. The user has stated
+   (2026-12-08) that results will only be run and shown, not published or
+   redistributed, which is within the licence.
+3. **Full-page images are out of scope.** Both models read one text line. Page
+   support needs line segmentation, which is a separate stage and deliberately
+   not part of the comparison. `scripts/predict_image.py` warns on page-like
+   input.
+
+Issues closed by the 2026-12-08 scope change (they concerned only NUST-UHWR):
+the handwritten GPU latency re-measurement, the two suspect handwritten test
+labels (`02786.jpg`, `02792.jpg`), and the handwritten notebook's wrong
+checkpoint-path claim. The records remain in the log and in git history.
 
 ---
 
@@ -218,17 +202,17 @@ README.md                 human-facing setup and run instructions
 configs/                  YAML, one per experiment
 data/
   raw/                    datasets, gitignored
-  manifests/              CSV manifests + vocabulary, committed
+  manifests/              CSV manifests + vocabulary, committed (CC BY-NC-SA 4.0)
 src/
   data/                   manifest building, vocabulary
   crnn/                   model, dataset, decode, train, evaluate
-  vlm/                    EMPTY - Model B goes here
+  vlm/                    Model B: data, generation, finetune, evaluate
   evaluation/             normalize_text.py, metrics.py  <- shared by both models
-scripts/                  env check, dataset audit, tests, overfit test, demo
-notebooks/                Colab notebooks
+scripts/                  env check, tests, overfit test, demo
+notebooks/                Colab notebooks (00 smoke, 02 CRNN printed, 03 VLM)
 outputs/                  checkpoints, predictions, metrics, figures (gitignored)
-reports/                  dataset_card.md, experiment_log.md, audit, licence draft
-  semester_submission/    Project_Report.docx + Literature_Review.docx for the course portal (two slots), with build/ scripts
+reports/                  dataset_card.md, experiment_log.md, licence notes
+  semester_submission/    Project_Report.docx + Literature_Review.docx (OLD SCOPE)
 ```
 
 ---
@@ -241,24 +225,25 @@ Do not re-derive these. Read them.
 | --- | --- |
 | `reports/dataset_card.md` | every dataset fact, with its source and date; licences; the exclusions and why; the normalization evidence |
 | `reports/experiment_log.md` | append-only decision and run history, dated |
-| `reports/dataset_audit_nust_uhwr.md` | generated audit output |
-| `docs/CRNN.md` | architecture, width arithmetic, gotchas, results so far |
-| `docs/VLM.md` | what must be verified before starting, constraints, plan |
+| `docs/CRNN.md` | architecture, width arithmetic, gotchas, the final printed result |
+| `docs/VLM.md` | what must be verified before running, constraints, fairness rules, plan |
 
 ### Decisions already made - do not silently reopen
 
-- **Printed is line-level** (UTRSet-Real) and handwritten is line-level
-  (NUST-UHWR). Changed on 2026-11-22, with the user's agreement: the previous
-  choice, Synthetic-R-Urdu (word-level), cannot be downloaded - its CDN is
-  unreachable - and states no licence while this repo is public. Reasons and
-  alternatives in `reports/experiment_log.md` (2026-11-22). Still two separate
-  tasks on two different corpora.
+- **Printed-only scope** (2026-12-08, user decision). The study is CRNN vs VLM on
+  UTRSet-Real lines. Bringing handwritten back means reverting the removal commit
+  and re-reading the 2026-12-08 log entry.
+- **UTRSet-Real is the corpus** (2026-11-22): line-level, real scans,
+  CC BY-NC-SA 4.0. The previous choice, Synthetic-R-Urdu, is unreachable and
+  unlicensed.
 - **Normalization: NFKC, plus folding Arabic letter variants to Urdu forms.**
   Diacritics kept. Digits NOT folded. Genuine Urdu letters (آ ؤ ئ ھ ے) NOT folded.
-  Evidence in `reports/dataset_card.md`.
-- **`04745.jpg` excluded from validation** - byte-identical to training image
-  `04746.jpg` with a label that does not match its image.
+  Evidence in `reports/dataset_card.md` - measured on UTRSet-Real on 2026-12-08:
+  no presentation forms in the ground truth, but ~1,260 Arabic-variant letters,
+  and NFKC alone changes 101 raw labels.
 - **Greedy CTC decoding only**, no external language model.
+- **Validation split carved from train by book** (12 books, seed 42), because
+  UTRSet-Real ships none; a line-level carve would be optimistic.
 
 If the user asks to change one of these, say what it affects and update
 `reports/dataset_card.md` and `reports/experiment_log.md` with the new decision.
@@ -266,26 +251,6 @@ If the user asks to change one of these, say what it affects and update
 ---
 
 ## Data
-
-**NUST-UHWR** (handwritten, Nastaliq), Zenodo record **21674269**, CC BY 4.0.
-(The original project brief's URL, record 10548922, is dead - 404.)
-`UHWR.zip`, 158,934,492 bytes, MD5 `e367ff83c147671f4ae569bc63480af9`.
-10,606 line images, all exactly **64 px tall**, widths 200-2,170.
-
-**Usable counts after audit: 8,483 train / 1,060 val / 1,061 test = 10,604.**
-Two images are excluded: `03598.jpg` (unlabelled, no manifest references it) and
-`04745.jpg` (label conflict, see above). These counts must appear in every results
-table with the exclusions stated.
-
-Vocabulary: **109 characters, 110 CTC outputs** (blank at index 0), built from the
-**training split only**. Measured: 0 characters appear only in val or test, so
-there is no vocabulary-induced CER floor.
-
-**Generalization limit, to report in threats to validity:** the reported CER is
-an in-domain figure. Shown a phone photo of a ruled notebook page, the model
-produces noise; with contrast clean-up it produces recognisable words with heavy
-character errors. Evidence and numbers in `reports/experiment_log.md`
-(2026-11-15). The same caveat will apply to the VLM.
 
 **UTRSet-Real** (printed, real scans), from the UTRNet project (Rahman, Ghosh &
 Arora, ICDAR 2023), **CC BY-NC-SA 4.0 - academic use only, cite the paper**.
@@ -296,19 +261,21 @@ loader resizes to height 64.
 **Usable counts: 8,069 train / 986 val / 2,096 test = 11,151.** Ten training
 records are excluded, each too narrow at height 64 for CTC; five of them are not
 text lines at all. None is in test. The validation split is carved from train
-**by book** (12 books, seed 42) because the dataset ships none; a line-level
-carve would be optimistic since lines from one page share a scan and a font.
+**by book** (12 books, seed 42) because the dataset ships none.
 
 Vocabulary: **151 characters, 152 CTC outputs**, train only, 0 CER floor.
-Pixel statistics are its own - mean 0.570364, std 0.195030, background 0.714 -
-because these are grey book scans, not white paper.
+Pixel statistics: mean 0.570364, std 0.195030, background 0.714 - grey book
+scans, not white paper.
 
-**Known data limitation to report in threats to validity:** the Zenodo record
-documents label noise - spelling variation, punctuation inconsistency, unclear
-characters. CER has a non-zero floor on this dataset, so a gap of a fraction of a
-percent between the two models is not meaningful. Also, identical transcriptions
-appear across splits (83 train/val, 84 train/test, 8 val/test); different writers,
-same sentence, reported rather than removed.
+**Known data limitations to report in threats to validity:** real scans of old
+books (degradation, bleed-through); 30 transcriptions appear in both train and
+test (mostly bare numerals; reported, not removed); the generalization caveat
+that reported CER is in-domain.
+
+The handwritten corpus (NUST-UHWR) is **no longer part of the project**; its
+facts live in git history and in `reports/experiment_log.md`. The raw files may
+still sit in `data/raw/nust_uhwr/` on disk - they are gitignored and harmless,
+and the user can delete them to free ~0.5 GB.
 
 ---
 
@@ -324,6 +291,6 @@ From `src/evaluation/metrics.py`. Both models, same code.
 - Also reported: inference latency (at batch size 1, with device stated),
   parameter count, peak GPU memory, training time.
 
-**Latency and memory must be measured on the same device class for both models**,
-or those columns are not comparable. If the CRNN is trained on CPU and the VLM runs
-on GPU, the CRNN's inference must still be measured on GPU for the comparison.
+**Latency and memory must be measured on the same device class for both models.**
+The CRNN printed numbers exist on a Tesla T4 (12.7 ms/image, peak 2,827 MB), so
+the VLM must be measured on a T4 as well, or those columns are not comparable.

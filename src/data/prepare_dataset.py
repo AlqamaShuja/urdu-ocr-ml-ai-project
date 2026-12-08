@@ -1,7 +1,7 @@
 """Build project manifests from a raw dataset.
 
-    python -I -m src.data.prepare_dataset --dataset nust_uhwr \
-        --root data/raw/nust_uhwr/UHWR --out data/manifests
+    python -I -m src.data.prepare_dataset --dataset utrset_real \
+        --root data/raw/utrset_real/UTRSet-Real --out data/manifests
 
 A manifest is one CSV per split, and it is the single source of truth for every
 later step. The CRNN loader and the VLM loader both read these files, so the two
@@ -80,23 +80,10 @@ class Exclusion:
     reason: str
 
 
-# Decided during the 2026-11-02 audit; see reports/dataset_card.md for the
-# evidence behind each one.
+# Decided during the dataset audits; see reports/dataset_card.md for the
+# evidence behind each one. (The nust_uhwr entries were removed with the
+# handwritten domain on 2026-12-08; they are in git history.)
 EXCLUSIONS: dict[str, tuple[Exclusion, ...]] = {
-    "nust_uhwr": (
-        Exclusion(
-            image_id="04745.jpg",
-            split="val",
-            reason=(
-                "byte-identical to training image 04746.jpg (MD5 "
-                "b0b7bf6baf997080550f0dff00e2891e) and its label does not match its "
-                "image. Visual inspection confirmed the image shows the TRAIN label, "
-                "so this validation record is mislabelled. Excluding it closes a "
-                "train/validation leak and removes a record that would penalise a "
-                "correct reading."
-            ),
-        ),
-    ),
     "utrset_real": (
         # Ten training records cannot produce enough CTC frames at height 64.
         # Five of them are not text lines at all - they are taller than they are
@@ -208,32 +195,8 @@ UTRSET_LINE = re.compile(r"^(\S+\.jpg)\s+(.*)$", re.IGNORECASE)
 UTRSET_NAME = re.compile(r"^(\d+)_(\d+)_(\d+)\.jpg$", re.IGNORECASE)
 
 DATASET_META = {
-    "nust_uhwr": {"domain": "handwritten", "granularity": "line"},
     "utrset_real": {"domain": "printed", "granularity": "line"},
 }
-
-
-def read_split(root: Path, split: str) -> list[tuple[str, str]]:
-    """Read one shipped manifest. Format: relative/path<TAB>transcription.
-
-    The shipped files have no trailing newline, so splitting on newline and
-    skipping blanks is the correct way to count them; `wc -l` under-reports by one.
-    """
-    path = root / f"{split}.txt"
-    rows: list[tuple[str, str]] = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
-        if not line.strip():
-            continue
-        rel_path, _, label = line.partition("\t")
-        if not _:
-            raise ValueError(f"{path.name}: line without a tab separator: {line[:60]!r}")
-        rows.append((rel_path.strip(), label))
-    return rows
-
-
-def read_nust_uhwr(root: Path) -> dict[str, list[tuple[str, str]]]:
-    """NUST-UHWR ships train.txt, val.txt and test.txt beside the images."""
-    return {split: read_split(root, split) for split in SPLITS}
 
 
 def _carve_val_by_book(
@@ -300,7 +263,6 @@ def read_utrset_real(root: Path) -> dict[str, list[tuple[str, str]]]:
 
 
 READERS = {
-    "nust_uhwr": read_nust_uhwr,
     "utrset_real": read_utrset_real,
 }
 

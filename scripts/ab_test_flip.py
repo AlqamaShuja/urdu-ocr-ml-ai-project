@@ -38,6 +38,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.crnn.dataset import LineImageDataset, WidthBucketSampler, collate_batch  # noqa: E402
 from src.crnn.decode import greedy_decode  # noqa: E402
 from src.crnn.model import CRNN  # noqa: E402
+from src.crnn.train import dataset_kwargs, load_config  # noqa: E402
 from src.data.vocabulary import BLANK_INDEX, Vocabulary  # noqa: E402
 from src.evaluation.metrics import evaluate  # noqa: E402
 
@@ -66,19 +67,19 @@ def run(
     device: torch.device,
     manifests: Path,
     dataset_name: str,
-    height: int,
+    loader_kwargs: dict,
     report_every: int,
 ) -> tuple[list[tuple[int, float, float]], list[str], list[str]]:
     set_seed(seed)
+    height = loader_kwargs["expected_height"]
 
     vocabulary = Vocabulary.from_json(manifests / f"{dataset_name}_vocab.json")
     dataset = LineImageDataset(
         manifests / f"{dataset_name}_train.csv",
         vocabulary,
         project_root=PROJECT_ROOT,
-        expected_height=height,
         limit=samples,
-        flip_horizontal=flip,
+        **{**loader_kwargs, "flip_horizontal": flip},
     )
     loader = DataLoader(
         dataset,
@@ -136,19 +137,22 @@ def run(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", default="nust_uhwr")
+    parser.add_argument("--dataset", default="utrset_real")
     parser.add_argument("--manifests", type=Path, default=PROJECT_ROOT / "data" / "manifests")
     parser.add_argument("--samples", type=int, default=64)
     parser.add_argument("--steps", type=int, default=400)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--height", type=int, default=64)
+    parser.add_argument("--config", type=Path,
+                        default=PROJECT_ROOT / "configs" / "crnn_printed.yaml",
+                        help="experiment YAML the loader settings come from")
     parser.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     parser.add_argument("--report-every", type=int, default=50)
     args = parser.parse_args()
 
     device = torch.device(args.device)
+    loader_kwargs = dataset_kwargs(load_config(args.config)["data"])
     common = dict(
         samples=args.samples,
         steps=args.steps,
@@ -158,7 +162,7 @@ def main() -> int:
         device=device,
         manifests=args.manifests,
         dataset_name=args.dataset,
-        height=args.height,
+        loader_kwargs=loader_kwargs,
         report_every=args.report_every,
     )
 

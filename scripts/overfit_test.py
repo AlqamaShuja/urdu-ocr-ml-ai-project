@@ -47,11 +47,12 @@ from src.evaluation.metrics import evaluate  # noqa: E402
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", default="nust_uhwr")
-    parser.add_argument("--config", type=Path, default=None,
-                        help="experiment YAML. Without it the handwritten defaults are "
-                             "used, which are wrong for any dataset that needs resizing "
-                             "or has its own pixel statistics.")
+    parser.add_argument("--dataset", default="utrset_real")
+    parser.add_argument("--config", type=Path,
+                        default=PROJECT_ROOT / "configs" / "crnn_printed.yaml",
+                        help="experiment YAML. The loader settings (resizing, pixel "
+                             "statistics) come from here; they must be the ones the "
+                             "real run will use, or passing this test proves nothing.")
     parser.add_argument("--manifests", type=Path, default=PROJECT_ROOT / "data" / "manifests")
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--steps", type=int, default=300)

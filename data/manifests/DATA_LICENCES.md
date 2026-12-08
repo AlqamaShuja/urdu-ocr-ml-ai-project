@@ -1,22 +1,18 @@
 # Licences for the data redistributed in this folder
 
-The CSV files here are **derived from two third-party datasets**. They contain
-each dataset's ground-truth transcriptions, so committing them to a public
-repository redistributes a substantial part of those datasets. The terms below
-are therefore not a formality - they are the terms this folder is published
+The CSV files here are **derived from a third-party dataset**. They contain
+its ground-truth transcriptions, so committing them to a public repository
+redistributes a substantial part of that dataset. The terms below are
+therefore not a formality - they are the terms this folder is published
 under.
 
 The image files themselves are **not** in this repository: `data/raw/` is
 gitignored. Only paths, transcriptions and measured dimensions are here.
 
----
-
-## nust_uhwr_*.csv - NUST-UHWR (handwritten)
-
-- **Source:** Zenodo record [21674269](https://zenodo.org/records/21674269)
-- **Licence:** **CC BY 4.0**
-- **Obligation:** attribution. No restriction on commercial use or on the
-  licence of derivative works.
+(Until 2026-12-08 this folder also held `nust_uhwr_*.csv`, derived from
+NUST-UHWR, CC BY 4.0, Zenodo record 21674269. The handwritten domain was
+removed from the project that day; the files and their terms are in git
+history.)
 
 ---
 

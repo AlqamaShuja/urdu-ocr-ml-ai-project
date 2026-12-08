@@ -1,4 +1,4 @@
-# Comparative Evaluation of CRNN and Fine-Tuned Vision-Language Models for Printed and Handwritten Urdu Text Recognition
+# Comparative Evaluation of CRNN and Fine-Tuned Vision-Language Models for Printed Urdu Text Recognition
 
 Master's-level Machine Learning & AI project, NUST (PNEC).
 
@@ -12,62 +12,30 @@ must be updated whenever the project changes.
 ## Research question
 
 How do a CRNN + CTC baseline and a parameter-efficiently fine-tuned small
-vision-language model (VLM) compare on Urdu text recognition, measured separately
-on **printed** and **handwritten** text under an identical evaluation protocol?
+vision-language model (VLM) compare on **printed Urdu** text recognition, under
+an identical evaluation protocol?
 
-Four experiment groups, no assumed winner:
+(The project originally also covered handwritten Urdu; that domain was removed
+on 2026-12-08. Its record lives in `reports/experiment_log.md` and git history.)
 
-| # | Model | Domain |
-| --- | --- | --- |
-| 1 | CRNN + CTC | Printed Urdu |
-| 2 | Fine-tuned VLM | Printed Urdu |
-| 3 | CRNN + CTC | Handwritten Urdu |
-| 4 | Fine-tuned VLM | Handwritten Urdu |
+Experiment groups, no assumed winner:
+
+| # | Model | Data | Status |
+| --- | --- | --- | --- |
+| 1 | CRNN + CTC | UTRSet-Real (line level) | **done** - test CER 0.1002, WER 0.3908 |
+| 2a | VLM, zero-shot | UTRSet-Real (line level) | not run |
+| 2b | VLM, LoRA fine-tuned | UTRSet-Real (line level) | not run |
 
 Reported metrics: CER, WER, inference latency, parameter count, peak GPU memory,
-training time. Printed and handwritten results are always reported separately.
-
-## Project status
-
-| Step | Description | Status |
-| --- | --- | --- |
-| 1 | Environment setup and verification | **complete** (2026-11-02) |
-| 2a | Dataset candidates verified from official pages | **complete** (2026-11-02) |
-| 2b | Handwritten data downloaded, audited, manifests built | **complete** (2026-11-02) |
-| 2c | Printed data (licence enquiry pending) | **blocked** |
-| 3 | Shared normalization and CER/WER code | **complete**, 67 tests passing |
-| 4a | CRNN model, dataset, CTC decoding | **complete** (2026-11-02) |
-| 4b | CRNN tiny overfit test | **PASSED**, CER 0.0000, 8/8 exact |
-| 4c | Training, evaluation and demo scripts | **complete**, smoke run verified |
-| 4d | CRNN real training run (Colab GPU) | **next** - no trained model yet |
-| 5 | VLM zero-shot, then LoRA/PEFT fine-tuning | not started |
-| 6 | Controlled comparison and report deliverables | not started |
-
-**Handwritten data is ready.** NUST-UHWR is downloaded, checksum-verified, audited
-and turned into manifests: 8,483 train / 1,060 validation / 1,061 test.
-
-**Printed data is blocked.** Synthetic-R-Urdu states no licence anywhere, so an
-enquiry must be answered before it can be used. See
-[reports/licence_enquiry_iiit.md](reports/licence_enquiry_iiit.md).
-
-No model has been trained yet.
+training time. Zero-shot and fine-tuned VLM results are always separate rows.
 
 ## Experiment design
 
-Two domains are run as two separate tasks, because the available data differs in
-granularity. CRNN is compared against the VLM *within* each domain; printed and
-handwritten numbers are never compared to each other.
-
-| # | Model | Domain | Data | Granularity |
-| --- | --- | --- | --- | --- |
-| 1 | CRNN + CTC | Printed | Synthetic-R-Urdu | word |
-| 2 | VLM (zero-shot, then LoRA) | Printed | Synthetic-R-Urdu | word |
-| 3 | CRNN + CTC | Handwritten | NUST-UHWR | line |
-| 4 | VLM (zero-shot, then LoRA) | Handwritten | NUST-UHWR | line |
-
-Within each row pair both models see identical train/validation/test examples and
-are scored by identical code in [src/evaluation/](src/evaluation/). The reasoning
-behind this design, and its consequences, is in
+Both models read the same manifests (`data/manifests/utrset_real_*.csv`) and are
+scored by identical code in [src/evaluation/](src/evaluation/): same text
+normalization, same corpus-aggregated CER/WER. The CRNN uses greedy CTC decoding
+with no external language model; VLM generation is kept plain for the same
+reason. The reasoning behind the design is in
 [reports/dataset_card.md](reports/dataset_card.md).
 
 ## Where each task runs
@@ -75,17 +43,16 @@ behind this design, and its consequences, is in
 | Task | Machine | Why |
 | --- | --- | --- |
 | Coding, notebooks, Git | Local Windows PC | No GPU needed |
-| Dataset inspection, manifest building, audits | Local | CPU and disk work |
+| Dataset inspection, manifest building | Local | CPU and disk work |
 | Text normalization, CER/WER evaluation | Local | Pure CPU |
-| CRNN tiny overfit test (a handful of samples) | Local CPU | Minutes, proves the pipeline learns |
-| Full CRNN training | Google Colab GPU | Too slow on 4 CPU cores |
-| VLM zero-shot inference | Google Colab GPU | Needs far more than 2 GB VRAM |
-| VLM LoRA/PEFT fine-tuning | Google Colab GPU | Not feasible locally |
+| CRNN tiny overfit test | Local CPU | Minutes, proves the pipeline learns |
+| CRNN training (done) | Google Colab GPU (T4) | Too slow on 4 CPU cores |
+| VLM zero-shot inference | Google Colab GPU (T4) | Needs far more than 2 GB VRAM |
+| VLM QLoRA fine-tuning | Google Colab GPU (T4) | Not feasible locally |
 | Charts, error analysis, write-up | Local | CPU only |
 
-The local NVIDIA Quadro M620 has **2 GB VRAM**. It is not used for training in this
-project and cannot fine-tune a modern VLM. The local PyTorch install is CPU-only
-on purpose, so no CUDA/driver compatibility is assumed.
+The local NVIDIA Quadro M620 has **2 GB VRAM**. It is not used for training and
+cannot fine-tune a VLM. The local PyTorch install is CPU-only on purpose.
 
 ## Local setup (Windows PowerShell)
 
@@ -185,39 +152,34 @@ in `reports/experiment_log.md` because Colab assigns different hardware each tim
 
 ## Data pipeline
 
-Reproduce the handwritten data from scratch. Downloaded datasets are untrusted
-data, so each script takes the data path as an argument and is run with `python -I`
-(isolated mode), which stops anything inside the data directory from being imported.
+The dataset is **UTRSet-Real** (printed Urdu lines, real book scans), from the
+UTRNet project (Rahman, Ghosh & Arora, ICDAR 2023) - **CC BY-NC-SA 4.0, academic
+and research use only, cite the paper**. Download links are on the project page:
+<https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition>.
+
+Downloaded datasets are untrusted data, so each script takes the data path as an
+argument and the manifest builder runs with `python -I` (isolated mode), which
+stops anything inside the data directory from being imported.
 
 ```powershell
-# 1. Download NUST-UHWR (159 MB, CC BY 4.0) into its own empty directory
-mkdir data\raw\nust_uhwr
-curl -L -o data\raw\nust_uhwr\UHWR.zip `
-  "https://zenodo.org/records/21674269/files/UHWR.zip?download=1"
+# 1. Place UTRSet-Real.zip in data\raw\utrset_real\ and verify the checksum
+certutil -hashfile data\raw\utrset_real\UTRSet-Real.zip MD5
+#    must print 38992ee7031c39bd61755ffc60aaf992
 
-# 2. Verify the checksum published on the Zenodo record before trusting the file
-certutil -hashfile data\raw\nust_uhwr\UHWR.zip MD5
-#    must print e367ff83c147671f4ae569bc63480af9
+# 2. Extract
+tar -xf data\raw\utrset_real\UTRSet-Real.zip -C data\raw\utrset_real\
 
-# 3. Extract
-tar -xf data\raw\nust_uhwr\UHWR.zip -C data\raw\nust_uhwr\
+# 3. Build the manifests both models read (carves validation by book, seed 42,
+#    and applies the 10 documented exclusions)
+python -I -m src.data.prepare_dataset --dataset utrset_real `
+  --root data/raw/utrset_real/UTRSet-Real --out data/manifests
 
-# 4. Audit before using it for anything
-python -I scripts/audit_nust_uhwr.py `
-  --root data/raw/nust_uhwr/UHWR `
-  --out reports/dataset_audit_nust_uhwr.md
-
-# 5. Build the manifests both models read
-python -m src.data.prepare_dataset --dataset nust_uhwr `
-  --root data/raw/nust_uhwr/UHWR --out data/manifests
-
-# 6. Build the CRNN vocabulary from the TRAIN split only
-python -m src.data.vocabulary --dataset nust_uhwr --manifests data/manifests
+# 4. Build the CRNN vocabulary from the TRAIN split only
+python -I -m src.data.vocabulary --dataset utrset_real --manifests data/manifests
 ```
 
-Step 4 exits non-zero when it finds a problem. Two were found and are resolved by
-documented exclusions in [reports/dataset_card.md](reports/dataset_card.md), so a
-non-zero exit is currently expected; read the report rather than ignoring it.
+The committed manifests in `data/manifests/` are the output of exactly these
+steps; rebuilding reproduces them byte for byte.
 
 ### Verifying the evaluation code
 
@@ -232,7 +194,7 @@ thesis.
 ### Verifying the CRNN pipeline
 
 Before any GPU training, confirm the pipeline can learn by memorising a handful of
-images. Roughly six minutes on CPU:
+images (minutes on CPU):
 
 ```powershell
 python scripts/overfit_test.py --samples 8 --steps 300
@@ -248,48 +210,46 @@ models first learn to emit blanks everywhere, then start emitting characters.
 
 ## Training and evaluation
 
-### 1. Local smoke run (verify the loop, ~12 minutes on CPU)
+### CRNN - already done, do not redo
+
+The CRNN baseline is finished: trained via
+[notebooks/02_colab_crnn_printed.ipynb](notebooks/02_colab_crnn_printed.ipynb) on
+a Colab T4 and evaluated **once** on the held-out test split on 2026-11-28
+(test CER 0.1002, WER 0.3908). The checkpoint `crnn_printed_best.pt` lives on
+Google Drive (`MyDrive/urdu_ocr/outputs/checkpoints/`). Evaluating on test again,
+or retraining after having seen the test number, would turn the test set into a
+second validation set.
+
+For reference, the commands the notebook wraps:
 
 ```powershell
-python -m src.crnn.train --config configs/crnn_handwritten.yaml `
+# local smoke run of the loop (~minutes, CPU; val_CER 1.0000 here is expected)
+python -m src.crnn.train --config configs/crnn_printed.yaml `
   --limit-train 300 --limit-val 100 --epochs 2 --batch-size 8 --run-name smoke_local
-```
 
-Expect it to finish with exit code 0. **`val_CER 1.0000` here is correct, not a
-failure:** 76 steps is far too few to leave the all-blanks phase CTC passes
-through before it emits any characters. This run checks the plumbing, not quality.
-
-### 2. Full training (Colab GPU)
-
-Open [notebooks/01_colab_crnn_training.ipynb](notebooks/01_colab_crnn_training.ipynb)
-in Colab and work through it. It verifies the GPU, caches the dataset on Drive with
-an MD5 check, runs its own short smoke run first, then trains and saves a
-checkpoint to Drive after every epoch so a disconnect does not lose the run.
-
-Training on this CPU would take roughly 3 hours per epoch, so the real run needs a
-GPU. The notebook measures the actual time rather than relying on that estimate.
-
-### 3. Final evaluation on the held-out test split
-
-```powershell
-python -m src.crnn.evaluate --checkpoint outputs/checkpoints/crnn_handwritten_best.pt `
+# final evaluation - ALREADY RUN, shown for the record
+python -m src.crnn.evaluate --checkpoint outputs/checkpoints/crnn_printed_best.pt `
   --split test
 ```
 
-**Run this once**, after training is finished and nothing further will be tuned.
-Seeing a test number and then changing a setting turns the test set into a second
-validation set. Writes per-sample predictions and a metrics JSON to `outputs/`.
+### VLM - next
 
-### 4. Read a single image (demo)
+See [docs/VLM.md](docs/VLM.md) for the plan and
+`notebooks/03_colab_vlm_printed.ipynb` for the Colab runner. Zero-shot baseline
+first, then QLoRA fine-tuning; both scored by `src/evaluation/` on the same
+manifests as the CRNN.
+
+### Read a single image (demo)
 
 ```powershell
 python scripts/predict_image.py `
-  --checkpoint outputs/checkpoints/crnn_handwritten_best.pt --image my_line.jpg
+  --checkpoint outputs/checkpoints/crnn_printed_best.pt --image my_line.jpg
 ```
 
 **One text line per image.** The model has never seen a full page; given one it
 squashes every line into 64 pixels and the output is meaningless. The script warns
-when an image looks like a page. This is a demo - reported numbers come from step 3.
+when an image looks like a page. This is a demo - reported numbers come from the
+evaluation scripts.
 
 ## Repository layout
 
@@ -298,17 +258,17 @@ when an image looks like a page. This is a demo - reported numbers come from ste
 ├── configs/            # YAML experiment configs (one per run)
 ├── data/
 │   ├── raw/            # Downloaded datasets - never committed
-│   ├── processed/       # Preprocessed images - never committed
-│   └── manifests/      # CSV/JSON: image path, transcription, official split
-├── notebooks/          # Exploration and the Colab smoke test
+│   ├── processed/      # Preprocessed images - never committed
+│   └── manifests/      # CSV/JSON: image path, transcription, split (CC BY-NC-SA 4.0)
+├── notebooks/          # Colab notebooks (00 smoke, 02 CRNN printed, 03 VLM)
 ├── scripts/            # Environment checks and utilities
 ├── src/
-│   ├── data/           # Dataset inspection, manifest building, vocabulary
+│   ├── data/           # Manifest building, vocabulary
 │   ├── crnn/           # CRNN model, dataset, training, CTC decoding, evaluation
-│   ├── vlm/            # VLM data prep, LoRA fine-tuning, evaluation
-│   └── evaluation/     # Shared text normalization, CER/WER, comparison
+│   ├── vlm/            # VLM data prep, generation, QLoRA fine-tuning, evaluation
+│   └── evaluation/     # Shared text normalization, CER/WER
 ├── outputs/            # Checkpoints, predictions, metrics, figures - not committed
-└── reports/            # Dataset card, experiment log
+└── reports/            # Dataset card, experiment log, semester submissions
 ```
 
 `src/evaluation/` is shared by both models on purpose: the CRNN and the VLM must be
@@ -377,10 +337,11 @@ import sys; print(sys.executable)   # must point into .venv
 ## Non-negotiable project rules
 
 - Official test splits are preserved. Never train, tune or select prompts on test data.
-- Printed and handwritten domains are never merged into one evaluation set.
 - Prompt-only inference is labelled **zero-shot**, never "fine-tuned".
 - Urdu strings are stored in logical order. The Unicode string is never reversed
   just because the script renders right-to-left.
 - Dataset sizes, licences, splits and results are taken from the official source or
   from an actual run. Nothing is estimated or invented.
 - No web frontend or backend. This is an experimental research project.
+- UTRSet-Real is CC BY-NC-SA 4.0: academic use only, cite the UTRNet paper, and
+  anything trained on it carries the same licence if redistributed.
