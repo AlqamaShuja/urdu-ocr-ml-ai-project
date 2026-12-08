@@ -1308,3 +1308,82 @@ truth contains **no Arabic Presentation Forms** (U+FB50-FDFF, U+FE70-FEFF);
 Arabic letter variants are common - U+0647 x498, U+064A x318, U+0624 x228,
 U+0629 x117, U+0623 x99 (~1,260 total). The shared variant folding is therefore
 load-bearing for the VLM comparison on this corpus; details in the dataset card.
+
+---
+
+## 2026-12-08 (later) - VLM phase started: verification findings and the code skeleton
+
+No model has been loaded and nothing has been trained or scored. This entry
+records what was verified from sources, what was decided, and what code now
+exists. docs/VLM.md question numbers in brackets.
+
+**[1] Availability and licence - VERIFIED (web, 2026-12-08).**
+`Qwen/Qwen2.5-VL-3B-Instruct` is published on Hugging Face. The official repo
+metadata names the licence **qwen-research (Qwen Research License)** - research
+use permitted, commercial use not, which fits this thesis. Apache-2.0 labels
+seen for this model elsewhere belong to mirrors and third-party catalogues, not
+the official 3B repo (the 7B variant is Apache; the 3B is not). Sources: the
+model card and LICENSE file at huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct and
+its discussion #12.
+
+**[2] Urdu suitability - NOT verified yet.** Must be seen, not assumed: the
+notebook's first model cell generates on 5 validation images for visual
+inspection before anything else runs. (Related published signal, not a
+substitute: Yaqoob, Azfar & Khan 2026 benchmark VLMs zero-shot on Urdu
+handwriting; printed UTRSet-Real behaviour is this project's own question.)
+
+**[3] Transformers version - partially verified.** The model class
+`qwen2_5_vl` is documented in the transformers docs from the v4.50 line onward;
+the exact minimum was not pinned down from sources. Decision: the notebook
+installs the current stack and PRINTS every version, and those printed versions
+are recorded in this log on the first run as the de facto pins. The symptom of
+a too-old build is `KeyError: 'qwen2_5_vl'`, noted in the notebook.
+
+**[4] Memory - not measured yet, by design measured before committed.** The
+notebook runs a 50-step QLoRA short run (200 images) and reports peak MB before
+the full run is allowed. Secondary evidence that the budget is plausible: a
+Roboflow tutorial fine-tunes Qwen2.5-VL on a free Colab T4.
+
+**[5] PEFT/LoRA - supported.** Community QLoRA fine-tunes of this model class
+exist (Roboflow tutorial; 2U1/Qwen-VL-Series-Finetune). Decision recorded: LoRA
+attaches to the LANGUAGE model only (q/k/v/o + gate/up/down projections) and
+the vision tower stays frozen; `src/vlm/finetune.py` resolves the concrete
+module names at runtime so a transformers rename cannot silently change what
+trains. r=16, alpha=32, dropout=0.05, lr 1e-4, effective batch 8 (1 x 8
+accumulation), 1 epoch, seed 42, fp16 + nf4 double-quant (T4 has no bf16),
+gradient checkpointing on.
+
+**[6] Smaller fallback if the budget fails:** Qwen2-VL-2B-Instruct, only if the
+measured numbers force it; switching would be recorded here as a decision.
+
+**Experimental-protocol decisions (fairness, all in configs/vlm_printed.yaml):**
+
+- One fixed prompt, verbatim: "Read the Urdu text in this image and output
+  exactly that text, with nothing added."
+- Greedy generation (do_sample false, max_new_tokens 256) - the counterpart of
+  greedy CTC. No beams, sampling, reranking or retrieval.
+- Images: the SAME manifests the CRNN used, resized to height 64 aspect-kept
+  (the CRNN's input convention); the Qwen processor then does its own
+  patching, which is part of the model. min/max_pixels 3136/262144 - the cap
+  cannot be hit by a height-64 line and exists as a safety net.
+- Output cleaning is ONE documented rule (src/vlm/generate.py clean_output):
+  strip, unwrap one matching quote pair, collapse whitespace runs. No
+  content-based prefix stripping - chat instead of transcription scores as the
+  error it is. Raw generation is kept beside the cleaned one in every
+  predictions file.
+- Scoring: src/evaluation/metrics.evaluate, one call, same as the CRNN;
+  --label zero_shot / fine_tuned is enforced against --adapter so prompt-only
+  inference cannot be filed as fine-tuned.
+- Test runs once per label, at the end, after all selection on validation.
+
+**Code written (compiles; transformers-free parts smoke-tested locally):**
+`src/vlm/data.py` (manifest records, height-64 image convention, chat
+messages), `src/vlm/generate.py` (lazy-import loading, greedy generation,
+cleaning rule), `src/vlm/evaluate.py` (split evaluation + shared metrics +
+latency at batch 1 + peak memory), `src/vlm/finetune.py` (QLoRA loop, adapter
+to Drive every 200 steps, test split never opened), `configs/vlm_printed.yaml`,
+`notebooks/03_colab_vlm_printed.ipynb` (verify -> zero-shot smoke -> zero-shot
+val -> QLoRA short -> QLoRA full -> val -> test once). Local checks: all five
+modules py_compile clean; manifest reading, image resize to 64, and 8
+clean_output cases pass on this machine; the heavy stack is deliberately not
+installed locally (rule 5 - nothing VLM runs on the local 2 GB GPU).

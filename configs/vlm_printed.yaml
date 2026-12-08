@@ -1,0 +1,81 @@
+# VLM on printed Urdu (UTRSet-Real). Experiment group 2.
+#
+# Every value that affects a result lives here, not in the code, so a run can be
+# reproduced from this file plus the saved adapter. The candidate model is the
+# one named in the project brief; docs/VLM.md lists what must be verified on the
+# first Colab session before any result is trusted.
+#
+# Fairness against the CRNN (docs/VLM.md has the full list):
+#   - same manifests, same text_column, same metric code
+#   - greedy generation, the counterpart of greedy CTC: no sampling, no beams,
+#     no reranking, no retrieval
+#   - one fixed instruction prompt, recorded verbatim below
+#   - output cleaning is one documented rule in src/vlm/generate.py
+
+run_name: vlm_printed
+
+model:
+  id: Qwen/Qwen2.5-VL-3B-Instruct
+  # Licence verified 2026-12-08: the official HF repo metadata names
+  # "qwen-research" (Qwen Research License) - research use permitted,
+  # commercial use not. Apache-2.0 tags seen elsewhere are mirrors/derivatives.
+  revision: null            # pin to the resolved commit hash after the first
+                            # Colab load and record it in the experiment log
+  load_in_4bit: true        # T4 (15 GB, no bf16): nf4 + fp16 compute (QLoRA)
+  attn_implementation: sdpa # T4 is Turing: no flash-attention
+  # Qwen vision patches are 28x28 px. Line images are resized to height 64
+  # (data.image_height), so even the widest line (~2,000 px at height 64) is
+  # ~165 patches; this cap exists as a safety net, it should never be hit.
+  min_pixels: 3136          # 56*56, the processor's own floor
+  max_pixels: 262144        # ~334 patches
+
+data:
+  dataset: utrset_real
+  manifests_dir: data/manifests
+  text_column: text_normalized   # must match what the metrics compare against
+  image_height: 64               # same input convention as the CRNN, aspect kept
+
+prompt:
+  # THE one fixed OCR instruction. If it is ever changed, the change is a
+  # decision: record it in the experiment log, and select only on validation.
+  instruction: "Read the Urdu text in this image and output exactly that text, with nothing added."
+
+generation:
+  do_sample: false          # greedy decoding
+  max_new_tokens: 256       # longest normalized label is ~200 chars
+  # temperature / top_p are deliberately absent: do_sample false ignores them,
+  # and stating unused knobs invites someone to "tune" them.
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  # Attention and MLP projections of the LANGUAGE model only. The vision tower
+  # stays frozen: the decision (recorded 2026-12-08) is that reading printed
+  # lines is mostly a language-side adaptation task, and freezing vision halves
+  # the trainable surface on a 15 GB budget. src/vlm/finetune.py resolves the
+  # concrete module names at runtime so a transformers refactor cannot silently
+  # change what is trained.
+  target_suffixes: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  freeze_vision: true
+
+train:
+  epochs: 1
+  batch_size: 1             # one line image per step; see grad_accum
+  grad_accum: 8             # effective batch 8
+  lr: 1.0e-4
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  grad_clip: 1.0
+  seed: 42
+  max_steps: null           # null = the full epoch; set for the short run first
+  limit_train: null
+  save_every_steps: 200     # adapter saved to --adapters-dir EVERY time; in
+                            # Colab that directory must be ON DRIVE (a session
+                            # that dies loses everything written elsewhere)
+  log_every_steps: 10
+
+output:
+  adapters_dir: outputs/vlm_adapters
+  metrics_dir: outputs/metrics
+  predictions_dir: outputs/predictions
