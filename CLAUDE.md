@@ -106,6 +106,7 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | CRNN printed tiny overfit test | **PASSED** - CER 0.0000, 8/8 exact |
 | CRNN printed real training run | **complete** - test CER 0.1002, WER 0.3908 |
 | VLM - anything at all | **not started**, see docs/VLM.md |
+| Semester submissions: Project Report (Introduction is its Section 1) and Literature Review (.docx) | **written 2026-11-29, restructured 2026-11-30** into the portal's two upload slots, `reports/semester_submission/`; supervisor name still blank |
 
 **Both CRNN baselines are finished.** Printed: test CER **0.1002**, WER
 **0.3908** on the 2,096-line UTRSet-Real test split, checkpoint
@@ -227,6 +228,7 @@ scripts/                  env check, dataset audit, tests, overfit test, demo
 notebooks/                Colab notebooks
 outputs/                  checkpoints, predictions, metrics, figures (gitignored)
 reports/                  dataset_card.md, experiment_log.md, audit, licence draft
+  semester_submission/    Project_Report.docx + Literature_Review.docx for the course portal (two slots), with build/ scripts
 ```
 
 ---

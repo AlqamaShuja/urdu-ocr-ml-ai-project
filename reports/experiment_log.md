@@ -1017,3 +1017,220 @@ checkpoint must be re-evaluated on a GPU to get a comparable number. Re-running
 in any meaningful sense: the checkpoint is frozen, decoding is deterministic, and
 CER must come back as exactly 0.1068. **If it does not, something is wrong and
 that is itself worth knowing.**
+
+---
+
+## 2026-11-29 - Semester-project submissions written: Introduction and Literature Review (.docx)
+
+Not a research result. Two Word documents were written for the course
+submission portal, which requires `.docx`:
+
+| File | Pages | Words | Content |
+| --- | --- | --- | --- |
+| `reports/semester_submission/Chapter1_Introduction.docx` | 11 | ~3,540 | background, script difficulties, problem statement, 5 RQs, 6 objectives, scope, significance, methodology overview with Tables 1.2 (experiment groups) and 1.3 (CRNN baselines), report organization, 20 references |
+| `reports/semester_submission/Chapter2_Literature_Review.docx` | 15 | ~6,000 | script, printed Urdu OCR history, CRNN+CTC foundations, Urdu handwriting, transformer/pre-trained OCR, VLMs and their OCR ability, PEFT, datasets (Table 2.1), evaluation and fairness, research gap (Table 2.2), 42 references |
+
+**Every number in them comes from this log or `reports/dataset_card.md`**: the
+two test CER/WER figures, the split counts, the exclusions, the parameter counts,
+the training time, the licences. The VLM is described as the next phase, not as
+started.
+
+**References were verified, not recalled.** Bibliographic data for the less
+familiar items was checked against OpenAlex (Zia et al. 2022 NCA; Riaz et al.
+2022 IJDAR; Ahmed et al. 2019 NCA), arXiv abstract pages (Yaqoob et al. 2026,
+arXiv:2611.01635; Arif and Farid 2025, arXiv:2505.13943; Dey et al. 2025,
+arXiv:2512.01348; Shaiq et al. 2022, arXiv:2206.04575; Qwen2.5-VL; olmOCR;
+CC-OCR; OCRBench) and the Zenodo API (record title, creators, licence). OCRBench
+is cited as arXiv:2305.07895 because its journal publication could not be
+confirmed. Numerical claims quoted from other papers are limited to figures that
+appear in their abstracts.
+
+**Two directly relevant 2025-2026 papers surfaced** and are now in the review:
+Yaqoob, Azfar and Khan (Nov 2026) benchmark VLMs zero-shot on UNHD handwriting,
+and Arif and Farid (2025) fine-tune GPT-4o on Urdu newspaper text. Neither
+fine-tunes an open-weights VLM or trains a CRNN on the same data, which is
+exactly this project's gap. Worth re-reading before the VLM phase starts.
+
+**Placeholders the user must fill before uploading:** registration number and
+supervisor name on the title block of both files. The student name was taken
+from the git author (`alqama.shuja@...`) and must be confirmed.
+
+**How they were built.** `reports/semester_submission/build/` holds the
+generator scripts (Node, `docx` 9.5.1; `references.js` is the single reference
+database, numbered in order of first citation). `to_pdf.ps1` converts a chapter
+to PDF through Microsoft Word for checking. Rendering was checked page by page.
+No code under `src/` changed; `test_evaluation.py` was not affected.
+
+---
+
+## 2026-11-29 (later) - Submissions reframed as standalone documents; Project Report added
+
+Corrects the entry above. The user rejected the "Chapter 1 / Chapter 2"
+framing: these are standalone course submissions, not thesis chapters. Changes:
+
+- **Renamed and reframed.** `Introduction.docx` (11 pages) and
+  `Literature_Review.docx` (16 pages) replace the `Chapter*` files. No
+  "Chapter" label anywhere; section numbers start at 1 in each file; the
+  Introduction's "Organization of the Report" section (which listed chapters)
+  was replaced by a short Summary. Tables are numbered 1, 2, 3 per document.
+- **Student details filled in** on all title blocks, as given by the user:
+  Alqama Bin Shuja, Registration Id 583270. Supervisor line is still blank.
+- **Every reference now carries a link.** DOIs for 13 standard papers were
+  resolved through the OpenAlex API and their titles matched before use; arXiv
+  items link to their abstract pages; the Zenodo record and UTRNet repository
+  link to their pages. OCRBench is still cited as arXiv:2305.07895.
+- **New: `Project_Report.docx`** (18 pages, ~6,260 words), in the structure the
+  instructor asked for: Overview; Background (short, pointing to the separate
+  literature review); Methodology split into Data (sources, licences, audits,
+  splits, exclusions, normalization evidence, vocabulary), Algorithm (layer
+  table, GroupNorm and W/4 reasons, mirroring and CTC monotonicity, training
+  settings, evaluation protocol) and Implementation (repository components,
+  pipeline, fairness rules in code); Experiments and Results (sanity checks,
+  the plateau diagnosis with the mirroring A/B table, both final runs, the test
+  table with S/D/I, error analysis including the two likely-mislabelled test
+  lines, out-of-domain check); Comparison (the two CRNN runs side by side with
+  the explicit not-a-comparison caveat, published results on the same corpora
+  and why they are not comparable, and the planned CRNN-vs-VLM table with VLM
+  rows marked pending); Conclusion with limitations and next steps. It covers
+  the CRNN work only, as the user asked, since that is what has been run.
+  Figure 1 embeds one training line from each corpus
+  (`010_005_22.jpg`, `07955.jpg`) with its transcription.
+- **Facts stated as unknown rather than filled in:** the handwritten run's
+  training time and peak GPU memory were never recorded and the report says so.
+
+All three live in `reports/semester_submission/`; the generator scripts and a
+README are in `reports/semester_submission/build/`. Nothing under `src/`
+changed.
+
+---
+
+## 2026-11-30 - Printed run's per-epoch log recovered from the notebook output
+
+The user pasted the full console output of the `crnn_printed` training cell
+(Tesla T4, mixed precision, 8,069 train / 986 val, 152 CTC outputs, padding
+45.2% -> 0.3%). The summary matches the 2026-11-28 entry exactly: best epoch 23,
+val CER 0.0915, val WER 0.3808, total train time 1,785.6 s, peak GPU memory
+2,827 MB. The per-epoch table had not been recorded anywhere, so it is kept
+here; a CSV copy is at `outputs/metrics/crnn_printed_train_log_from_notebook.csv`
+(gitignored, reconstructed from this output, so it lacks the per-epoch
+`peak_memory_mb` column the script's own CSV has).
+
+| epoch | train_loss | val_loss | val_CER | val_WER | train_s |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 3.5887 | 3.3187 | 1.0000 | 1.0000 | 58.9 |
+| 2 | 3.2814 | 3.2242 | 1.0000 | 1.0000 | 56.7 |
+| 3 | 2.7685 | 1.9724 | 0.5305 | 0.9554 | 58.1 |
+| 4 | 1.4976 | 1.0467 | 0.2623 | 0.7142 | 59.6 |
+| 5 | 0.9766 | 0.8174 | 0.2048 | 0.6285 | 60.6 |
+| 6 | 0.7429 | 0.6486 | 0.1570 | 0.5394 | 59.7 |
+| 7 | 0.6115 | 0.6194 | 0.1469 | 0.5213 | 60.6 |
+| 8 | 0.5173 | 0.5331 | 0.1252 | 0.4669 | 59.5 |
+| 9 | 0.4740 | 0.5237 | 0.1201 | 0.4493 | 60.5 |
+| 10 | 0.4049 | 0.5484 | 0.1253 | 0.4618 | 59.9 |
+| 11 | 0.3630 | 0.4702 | 0.1054 | 0.4186 | 59.5 |
+| 12 | 0.3172 | 0.4874 | 0.1105 | 0.4267 | 59.9 |
+| 13 | 0.2887 | 0.4779 | 0.1018 | 0.4089 | 59.5 |
+| 14 | 0.2528 | 0.4522 | 0.0976 | 0.3937 | 60.4 |
+| 15 | 0.2179 | 0.4610 | 0.0966 | 0.3957 | 61.1 |
+| 16 | 0.2043 | 0.4929 | 0.0991 | 0.4042 | 59.7 |
+| 17 | 0.1822 | 0.4841 | 0.0976 | 0.3918 | 59.7 |
+| 18 | 0.1659 | 0.4776 | 0.0992 | 0.4025 | 59.7 |
+| 19 | 0.1761 | 0.4659 | 0.0946 | 0.3904 | 59.2 |
+| 20 | 0.1526 | 0.5206 | 0.1036 | 0.4095 | 60.5 |
+| 21 | 0.1477 | 0.4938 | 0.0950 | 0.3880 | 58.5 |
+| 22 | 0.1034 | 0.4975 | 0.0922 | 0.3804 | 58.7 |
+| **23** | 0.0822 | 0.5080 | **0.0915** | 0.3808 | 60.0 |
+| 24 | 0.0736 | 0.5295 | 0.0947 | 0.3887 | 61.2 |
+| 25 | 0.0848 | 0.5381 | 0.0953 | 0.3911 | 59.3 |
+| 26 | 0.0757 | 0.5811 | 0.1028 | 0.4126 | 59.2 |
+| 27 | 0.1626 | 0.5201 | 0.0943 | 0.3847 | 58.9 |
+| 28 | 0.0676 | 0.5387 | 0.0929 | 0.3816 | 58.6 |
+| 29 | 0.0460 | 0.5563 | 0.0918 | 0.3795 | 58.8 |
+| 30 | 0.0382 | 0.6784 | 0.1097 | 0.4297 | 58.9 |
+
+What the curve shows, now with numbers: the all-blank stage lasts two epochs
+(val CER 1.0000), the model breaks out at epoch 3, validation loss bottoms at
+epoch 14 (0.4522) while validation CER keeps edging down to epoch 23, and from
+epoch 24 validation loss climbs steadily to 0.6784 while training loss falls to
+0.0382. The epoch-27 training-loss spike (0.1626) recovered within one epoch.
+Epochs are a steady 59-61 s each.
+
+Added to `Project_Report.docx` as Figure 2 (two panels: losses, validation
+CER). **The handwritten run's per-epoch log and summary are still missing**;
+the user is looking for `crnn_handwritten_train_summary.json` on Drive. Until
+it is found, its training time and peak memory stay "not recorded".
+
+---
+
+## 2026-11-30 - Viva preparation document written (no code or results changed)
+
+Added `reports/viva_prep_code_walkthrough.pdf`: a single-document walkthrough of
+every source file for the oral defence, written in Roman Urdu at the user's
+request. It covers, per file, what the code does, the design decision it
+embodies, and **why the alternative was rejected** - plus a terminology section,
+26 anticipated examiner questions with answers, a numbers-to-memorise table, and
+the known weaknesses.
+
+Source HTML is not committed; the PDF was rendered with headless Chrome
+(`--print-to-pdf`) because Urdu requires HarfBuzz shaping, which ReportLab does
+not do.
+
+**No number in it is new.** Every figure was taken from this log, `docs/CRNN.md`,
+`docs/VLM.md`, `reports/dataset_card.md`, the two configs, and the source
+docstrings. Nothing was measured or re-run for it, and no code, config, manifest
+or checkpoint was touched. The three open issues in `CLAUDE.md` (handwritten GPU
+latency, the two suspect test records, the notebook checkpoint claim) are
+restated there as outstanding, not as resolved.
+
+**Addendum, same day.** An "Abbreviations — full forms" section was added to that
+PDF at the user's request, expanding every short form the document and the thesis
+use (CRNN, CTC, BiLSTM, NFKC, PEFT/LoRA/QLoRA, AMP, CC BY-NC-SA, ICDAR, and the
+rest), plus the tensor-shape letters T/B/C/W/H/L. Two expansions were
+**deliberately not invented**: "UHWR" is not spelled out on the Zenodo record and
+"UTRSet" is not spelled out in the UTRNet paper, so both are documented as proper
+names rather than guessed at. Final document: 20 pages.
+
+## 2026-11-30 (second entry) - Code walkthrough document, replacing the summary one
+
+The earlier `viva_prep_code_walkthrough.pdf` was the wrong document: the user
+asked for the **code** explained and it contained no code, only conclusions and
+anticipated questions. Rewritten as `reports/code_walkthrough.pdf` (34 pages):
+the actual source of every file in chunks, each chunk followed by what it does
+line by line, with the design decision and the rejected alternative attached to
+the code that embodies it rather than collected in a separate section.
+
+Boilerplate (argparse definitions, print statements, error strings) is omitted
+and marked `...`; everything that affects a result is shown verbatim. A
+Python-to-JavaScript table is included because the user's background is JS.
+
+Still no new numbers, no code touched, no runs. The old summary PDF is left in
+place pending the user's decision on whether to keep both.
+
+## 2026-11-30 (third entry) - Introduction folded into the Project Report; two submission files, not three
+
+The course portal has **two** upload slots, and the instructor's report outline
+starts with "Overview/Intro". A standalone `Introduction.docx` (written
+2026-11-29) was therefore one file too many. The user pointed this out.
+
+**Change.** The Introduction is now **Section 1 of `Project_Report.docx`**:
+1.1 Background and Motivation, 1.2 The Urdu Script (letter-form table),
+1.3 Problem Statement, 1.4 Research Questions RQ1-RQ5, 1.5 Objectives,
+1.6 Scope and Delimitations, 1.7 Significance, 1.8 Overview of the Work and
+Structure of This Report (experiment-group table, main results, report map).
+The old Introduction's "Methodology Overview and Progress" and "Summary"
+sections were dropped because the report's Sections 3-6 already contain that
+material. The report's Section 2 paragraph on why Nastaliq is hard was cut to a
+pointer to 1.2. All tables renumbered by +1 (letter forms = Table 1, groups =
+Table 2, ..., planned comparison = Table 14); figures unchanged. The Conclusion
+gained one sentence mapping the finished work onto the research questions (CRNN
+side of RQ1, RQ2, RQ4; nothing yet favours either family).
+
+Result: `Project_Report.docx`, 25 pages, 8,528 words, 26 references, checked
+page by page after Word-to-PDF conversion. **Deleted:** `Introduction.docx` and
+`build/intro.js` (its content lives in `build/report.js`). `Literature_Review.docx`
+untouched. No number changed; nothing was run or measured.
+
+Submission mapping as understood: the portal's "Introduction" slot takes
+`Project_Report.docx` (whose Section 1 is the Introduction), the "Literature
+Review" slot takes `Literature_Review.docx`. Supervisor name is still blank in
+both title blocks.

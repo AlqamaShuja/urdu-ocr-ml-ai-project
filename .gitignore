@@ -23,6 +23,8 @@ data/manifests/*.tar*
 # Model outputs
 outputs/checkpoints/*
 !outputs/checkpoints/.gitkeep
+outputs/metrics/*
+!outputs/metrics/.gitkeep
 outputs/predictions/*
 !outputs/predictions/.gitkeep
 outputs/figures/*
