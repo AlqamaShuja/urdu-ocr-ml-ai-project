@@ -47,8 +47,8 @@ reason. The reasoning behind the design is in
 | Text normalization, CER/WER evaluation | Local | Pure CPU |
 | CRNN tiny overfit test | Local CPU | Minutes, proves the pipeline learns |
 | CRNN training (done) | Google Colab GPU (T4) | Too slow on 4 CPU cores |
-| VLM zero-shot inference | Google Colab GPU (T4) | Needs far more than 2 GB VRAM |
-| VLM QLoRA fine-tuning | Google Colab GPU (T4) | Not feasible locally |
+| VLM zero-shot inference | Kaggle GPU (T4) | Needs far more than 2 GB VRAM |
+| VLM QLoRA fine-tuning | Kaggle GPU (T4) | Not feasible locally |
 | Charts, error analysis, write-up | Local | CPU only |
 
 The local NVIDIA Quadro M620 has **2 GB VRAM**. It is not used for training and
@@ -234,10 +234,13 @@ python -m src.crnn.evaluate --checkpoint outputs/checkpoints/crnn_printed_best.p
 
 ### VLM - next
 
-See [docs/VLM.md](docs/VLM.md) for the plan and
-`notebooks/03_colab_vlm_printed.ipynb` for the Colab runner. Zero-shot baseline
-first, then QLoRA fine-tuning; both scored by `src/evaluation/` on the same
-manifests as the CRNN.
+See [docs/VLM.md](docs/VLM.md) for the plan. The active runner is
+`notebooks/04_kaggle_vlm_printed.ipynb` (Kaggle free T4 - Colab's free quota
+ran out on 2026-12-08; `03_colab_vlm_printed.ipynb` is the equivalent Colab
+runner for when it resets). Zero-shot baseline first, then QLoRA fine-tuning;
+both scored by `src/evaluation/` on the same manifests as the CRNN. Both
+platforms serve a Tesla T4, so latency and memory stay comparable with the
+CRNN's numbers.
 
 ### Read a single image (demo)
 
@@ -260,7 +263,7 @@ evaluation scripts.
 │   ├── raw/            # Downloaded datasets - never committed
 │   ├── processed/      # Preprocessed images - never committed
 │   └── manifests/      # CSV/JSON: image path, transcription, split (CC BY-NC-SA 4.0)
-├── notebooks/          # Colab notebooks (00 smoke, 02 CRNN printed, 03 VLM)
+├── notebooks/          # 00 smoke, 02 CRNN printed, 03 VLM Colab, 04 VLM Kaggle
 ├── scripts/            # Environment checks and utilities
 ├── src/
 │   ├── data/           # Manifest building, vocabulary

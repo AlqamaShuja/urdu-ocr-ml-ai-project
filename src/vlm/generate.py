@@ -82,7 +82,7 @@ def load_model_and_processor(
     )
 
     quantization = None
-    if bool(model_cfg.get("load_in_4bit", False)):
+    if device == "cuda" and bool(model_cfg.get("load_in_4bit", False)):
         quantization = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
@@ -91,11 +91,16 @@ def load_model_and_processor(
             bnb_4bit_compute_dtype=torch.float16,
         )
 
+    # On CPU: bitsandbytes is CUDA-only, and fp16 CPU kernels are missing or
+    # very slow, so the weights load in float32 (~15 GB RAM for the 3B model).
+    # The CPU path is for pipeline smokes only; its latency is never a result.
+    dtype = torch.float16 if device == "cuda" else torch.float32
+
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
         model_id,
         revision=revision,
         quantization_config=quantization,
-        torch_dtype=torch.float16,
+        torch_dtype=dtype,
         attn_implementation=model_cfg.get("attn_implementation", "sdpa"),
         device_map={"": 0} if device == "cuda" else None,
     )

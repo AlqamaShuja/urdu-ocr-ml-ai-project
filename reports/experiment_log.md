@@ -1387,3 +1387,44 @@ val -> QLoRA short -> QLoRA full -> val -> test once). Local checks: all five
 modules py_compile clean; manifest reading, image resize to 64, and 8
 clean_output cases pass on this machine; the heavy stack is deliberately not
 installed locally (rule 5 - nothing VLM runs on the local 2 GB GPU).
+
+---
+
+## 2026-12-08 (later still) - Colab free quota exhausted; VLM runs move to Kaggle
+
+**Event:** the user reported Colab's free GPU quota ran out before any VLM cell
+was executed, and asked to train locally instead.
+
+**Decision: local training refused; Kaggle Notebooks becomes the platform.**
+Local training is impossible, not merely slow (rule 5): the Quadro M620 has
+2 GB VRAM against the >=6-8 GB a 4-bit 3B QLoRA run needs, and CPU training of
+a 3B model on a 4-core mobile i5 is out of the question. Kaggle free tier
+serves the **same Tesla T4 device class** as Colab (T4 x2, ~30 GPU-hours/week,
+phone-verified account required for internet + GPU), so the protocol's
+T4-comparability requirement for latency and peak memory is preserved. The
+Colab notebook stays valid for when that quota resets (free-tier limits
+typically recover within roughly a day, not guaranteed).
+
+**Changes made (no run, no numbers - all previous results unchanged):**
+
+- `notebooks/04_kaggle_vlm_printed.ipynb` written (31 cells), same protocol as
+  03 with the platform differences: no Drive mount - repo + data go to
+  `/kaggle/tmp` (ephemeral), all results to `/kaggle/working` (the only
+  downloadable folder); UTRSet-Real re-downloaded each session via gdown and
+  MD5-checked (no Drive cache); an explicit cell deletes the short-run adapter;
+  the full fine-tune cell advises Save Version > Save & Run All, because a dead
+  interactive Kaggle session loses `/kaggle/working`.
+- `REPO_URL` filled in (both notebooks 03 and 04):
+  `https://github.com/AlqamaShuja/urdu-ocr-ml-ai-project.git` - verified
+  publicly clonable and up to date with local main (`5586d81`) today.
+- `src/vlm/generate.py`: 4-bit quantisation is now built only when
+  `device == "cuda"` (bitsandbytes is CUDA-only), and CPU loads use float32
+  instead of fp16 (CPU fp16 kernels are missing/slow). Before this,
+  `--device cpu` - which `src/vlm/evaluate.py` already offered - would have
+  crashed. The CPU path is for pipeline smokes only (~15 GB RAM, float32);
+  its latency is never a reported number, and fine-tuning remains GPU-only.
+- Docs updated same session (rule 0): `docs/VLM.md` (platform section, files
+  table), `CLAUDE.md` (status, environment, layout).
+
+**Local checks:** both notebooks parse as JSON (31 and 29 cells);
+`src/vlm/generate.py` py_compile clean; 67/67 evaluation tests still passing.

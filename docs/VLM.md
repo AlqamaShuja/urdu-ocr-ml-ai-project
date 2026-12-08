@@ -45,15 +45,22 @@ methodological decision - not a shortcoming.
 
 - **Local GPU is a Quadro M620 with 2 GB VRAM.** A 3B model is ~6 GB in fp16.
   It cannot run there, let alone fine-tune. Never suggest otherwise.
-- **All VLM work runs on Google Colab free tier.** The user has stated they cannot
+- **All VLM work runs on a free cloud T4.** The user has stated they cannot
   pay for compute.
-- **Free Colab usually gives a T4 (15 GB, Turing).** T4 has **no bf16** and no
-  flash-attention (needs Ampere+). Plan for fp16 and 4-bit quantisation (QLoRA).
-  Vision tokens are memory-heavy, so image resolution is a real lever.
-- **Kaggle Notebooks is the fallback** if Colab quota runs out: ~30 GPU hours per
-  week, T4 x2 or P100. The code is portable; the notebook setup differs.
-- Colab sessions die. Checkpoints and adapters must be written to Drive **every
+- **The free T4 (15 GB, Turing)** has **no bf16** and no flash-attention (needs
+  Ampere+). Plan for fp16 and 4-bit quantisation (QLoRA). Vision tokens are
+  memory-heavy, so image resolution is a real lever.
+- **Platform: Kaggle Notebooks** (`notebooks/04_kaggle_vlm_printed.ipynb`),
+  since Colab's free quota ran out on 2026-12-08 before any VLM run. Kaggle free
+  tier serves the **same T4 device class** (~30 GPU-hours/week, T4 x2 - needs a
+  phone-verified account, Internet On in session options), so the latency and
+  memory columns stay comparable with the CRNN's T4 numbers. The Colab notebook
+  (`03_colab_vlm_printed.ipynb`) stays valid for when the quota resets.
+- Sessions die, on both platforms. On Colab, adapters go to Drive **every
   save**, not copied at the end (this exact mistake already cost a CRNN run).
+  On Kaggle there is no Drive: only `/kaggle/working` can be downloaded, and an
+  interactive session that dies takes it along - for the long runs use
+  **Save Version > Save & Run All (Commit)**, and download results promptly.
 
 ---
 
@@ -122,10 +129,16 @@ Work in this order; do not skip ahead.
 | --- | --- |
 | `src/vlm/data.py` | manifests -> prompt/image/label records for the model |
 | `src/vlm/generate.py` | loading, generation, documented output cleaning |
-| `src/vlm/finetune.py` | QLoRA training (runs on Colab, not locally) |
+| `src/vlm/finetune.py` | QLoRA training (runs on a cloud T4, not locally) |
 | `src/vlm/evaluate.py` | generation + shared metrics; `--label zero_shot/fine_tuned` |
 | `configs/vlm_printed.yaml` | model id and revision, prompt, generation settings, LoRA config |
-| `notebooks/03_colab_vlm_printed.ipynb` | Colab runner |
+| `notebooks/03_colab_vlm_printed.ipynb` | Colab runner (parked: free quota exhausted 2026-12-08) |
+| `notebooks/04_kaggle_vlm_printed.ipynb` | Kaggle runner - the active path |
+
+`src/vlm/generate.py` loads in 4-bit on CUDA only; with `--device cpu` it falls
+back to float32 with no quantisation (~15 GB RAM). That CPU path exists so the
+pipeline can be smoke-tested without a GPU - its latency is never a reported
+number, and fine-tuning stays GPU-only.
 
 ---
 

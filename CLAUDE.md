@@ -127,7 +127,9 @@ break. It still serves the (now out-of-scope) handwritten checkpoint, which is
 why the `NUST_UHWR_PIXEL_*` fallback constants in `src/crnn/dataset.py` must
 stay. It produces no research numbers.
 
-**Next: run the VLM.** Zero-shot first, on Colab - see `docs/VLM.md`.
+**Next: run the VLM.** Zero-shot first, **on Kaggle** - Colab's free quota ran
+out on 2026-12-08, so the active runner is `notebooks/04_kaggle_vlm_printed.ipynb`
+(same free T4 device class, so T4 comparability holds). See `docs/VLM.md`.
 
 ---
 
@@ -178,7 +180,10 @@ install pulled in pandas 3.x and opencv 5.x, whose APIs differ from published
 tutorials.
 
 Hardware: i5-7440HQ (4 cores, mobile), 24 GB RAM, Quadro M620 **2 GB** (unusable
-for training). **All real training runs on Google Colab free tier (T4).**
+for training). **All real training runs on a free cloud T4.** The CRNN ran on
+Google Colab free tier; Colab's free quota ran out on 2026-12-08, so the VLM
+runs on **Kaggle Notebooks** (free T4 x2, ~30 GPU-hours/week, phone-verified
+account needed). Both serve the same Tesla T4, so latency/memory stay comparable.
 
 ### Verification commands
 
@@ -209,7 +214,7 @@ src/
   vlm/                    Model B: data, generation, finetune, evaluate
   evaluation/             normalize_text.py, metrics.py  <- shared by both models
 scripts/                  env check, tests, overfit test, demo
-notebooks/                Colab notebooks (00 smoke, 02 CRNN printed, 03 VLM)
+notebooks/                00 smoke, 02 CRNN printed, 03 VLM Colab, 04 VLM Kaggle
 outputs/                  checkpoints, predictions, metrics, figures (gitignored)
 reports/                  dataset_card.md, experiment_log.md, licence notes
   semester_submission/    Project_Report.docx + Literature_Review.docx (OLD SCOPE)
