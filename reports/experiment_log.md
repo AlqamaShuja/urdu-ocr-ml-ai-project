@@ -1510,3 +1510,62 @@ from the user the same day):
 
 Test stays untouched until both validation rows are recorded and nothing more
 will be tuned - then once per label, as always.
+
+---
+
+## 2026-12-09 (later II) - VLM ZERO-SHOT baseline on VALIDATION (Colab)
+
+**Source: the full evaluation output, pasted by the user on 2026-12-09.**
+`src/vlm/evaluate.py --split val --label zero_shot`, scored by the shared
+`src/evaluation/` code. Model Qwen/Qwen2.5-VL-3B-Instruct, 4-bit nf4, greedy,
+prompt verbatim: "Read the Urdu text in this image and output exactly that
+text, with nothing added." max_new_tokens 256.
+
+**Zero-shot, validation, n=986 - NOT a test result:**
+
+| Metric | Value |
+| --- | --- |
+| CER (normalized, primary) | **0.6251** |
+| CER (raw) | 0.6306 |
+| WER (normalized) | **0.9673** |
+| WER (raw) | 0.9703 |
+| chars S/D/I/H (ref_len 57,367) | 16,039 / 7,279 / 12,544 / 34,049 |
+| words S/D/I/H (ref_len 12,248) | 8,347 / 1,415 / 2,086 / 2,486 |
+| exact matches | 3/986 |
+| latency, batch 1 | mean 3,350.5 ms, median 2,897.4 ms ("cuda") |
+| peak GPU memory (inference) | 2,376 MB |
+
+Context, same metric code: CRNN val CER was 0.0915. Zero-shot is ~7x worse on
+CER and near-total on WER - the expected starting point, recorded as-is (no
+assumed winner; the fine-tuned row will say what adaptation adds).
+
+**Qualitative findings from the worst-five print:**
+
+- **Degenerate repetition loops dominate the worst cases**: greedy decoding
+  gets stuck repeating one word until max_new_tokens (e.g. "گردش" x61,
+  "کر" x~110). This inflates insertions (I=12,544 = 21.9% of ref_len) and is
+  why max_new_tokens=256 acts as the only brake. Decision for now: keep greedy
+  as the CTC counterpart and simply report it; revisit only if the fine-tuned
+  model shows the same failure (changing generation would be selection, done
+  on validation, applied to both labels).
+- Worst sample is a single numeral (ref "۹", CER 19.0) - a live illustration
+  of why per-sample CER can exceed 1.0 and why `1-CER` is never "accuracy".
+- The model does produce Urdu script throughout - docs/VLM.md verification
+  question 2 (Urdu suitability) is answered: yes, but unusable without
+  adaptation.
+
+**Reproducibility gaps in this run, both noted and addressed:**
+
+1. `resolved revision: main` - transformers v5 no longer exposes
+   `config._commit_hash` the way the code expected, so the revision did NOT
+   pin to a sha. Weights were downloaded fresh on 2026-12-09.
+   `src/vlm/generate.py` now asks the Hub for the concrete sha
+   (huggingface_hub.model_info); applies to future runs - the user must
+   re-run the notebook's clone cell before the test evaluations.
+2. GPU name still not confirmed from the session's check cell (expected
+   Tesla T4); latency/memory rows stay provisional until it is.
+
+Outputs on Drive: `outputs/predictions/vlm_printed_zero_shot_val.csv`,
+`outputs/metrics/vlm_printed_zero_shot_val.json`.
+
+Fine-tuned validation evaluation was loading weights at paste time - pending.

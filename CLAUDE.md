@@ -105,7 +105,7 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | Handwritten domain | **removed from scope 2026-12-08**; in git history only |
 | Semester submissions (Project Report + Literature Review .docx) | written 2026-11-29/30, `reports/semester_submission/`; **still describe the old four-group scope**; supervisor name blank |
 | VLM code skeleton (src/vlm/, config, notebook) | **written 2026-12-08, nothing run yet** |
-| VLM zero-shot baseline | **no output recorded yet** - awaiting the notebook's eval summary |
+| VLM zero-shot baseline | **VAL scored 2026-12-09: CER 0.6251, WER 0.9673** (986 lines, Colab; test pending) |
 | VLM QLoRA fine-tune | **TRAINED 2026-12-09** (Colab, 1,008 steps, 164.4 min, peak 4,467 MB, adapter on Drive); **no score recorded yet** |
 
 The CRNN printed checkpoint `crnn_printed_best.pt` (epoch 23, val CER 0.0915)

@@ -20,10 +20,25 @@ LoRA on 252 language-side modules, **29,933,568 trainable parameters**, logged
 loss falling from 1.63 to ~0.8-0.9. Adapter on Drive at
 `MyDrive/urdu_ocr/outputs/vlm_adapters/vlm_printed`, saved every 200 steps.
 
-**No score is recorded yet.** The zero-shot and fine-tuned validation metrics,
-the GPU name, the package versions and the resolved model revision are pending
-the user's notebook outputs - the 2026-12-09 log entry lists exactly what is
-still needed. Results tables stay empty until those numbers are in the log.
+**Zero-shot validation: scored 2026-12-09** (table below). Still pending: the
+fine-tuned validation summary, the GPU name from the session's check cell, the
+smoke/short-run outputs for the log - and test, once per label, at the very end.
+
+## Results so far - VALIDATION only (test untouched)
+
+| Row | Split | CER | CER raw | WER | WER raw | Exact | Latency (batch 1) | Peak GPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| VLM zero-shot | val (986) | **0.6251** | 0.6306 | 0.9673 | 0.9703 | 3/986 | mean 3,350.5 ms, median 2,897.4 ms | 2,376 MB |
+
+Context from the same metric code: CRNN val CER 0.0915 (its final numbers are
+test CER 0.1002 / WER 0.3908; VLM test rows do not exist yet). Caveats carried
+with this row: device recorded only as "cuda" until the session's GPU-check
+output is in the log (expected Tesla T4), and the model revision resolved only
+as "main" (code gap fixed 2026-12-09; the test runs must use re-cloned code so
+they pin the real commit sha). Dominant zero-shot failure mode: greedy
+repetition loops until max_new_tokens - insertions are 21.9% of ref_len.
+Decision: keep greedy (the CTC counterpart) and report it; revisit only if the
+fine-tuned model loops too.
 
 ---
 

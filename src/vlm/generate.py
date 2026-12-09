@@ -68,7 +68,7 @@ def load_model_and_processor(
     bare model name is not reproducible.
     """
     import torch
-    from transformers import AutoConfig, AutoProcessor, BitsAndBytesConfig
+    from transformers import AutoProcessor, BitsAndBytesConfig
     from transformers import Qwen2_5_VLForConditionalGeneration
 
     model_id = model_cfg["id"]
@@ -113,9 +113,17 @@ def load_model_and_processor(
 
     model.eval()
 
-    # What actually got loaded, for the log.
-    resolved = AutoConfig.from_pretrained(model_id, revision=revision)
-    commit = getattr(resolved, "_commit_hash", None) or (revision or "main")
+    # What actually got loaded, for the log. transformers v5 stopped exposing
+    # config._commit_hash reliably (observed 2026-12-09: it resolved only as
+    # "main"), so ask the Hub for the concrete commit sha instead.
+    commit = getattr(model.config, "_commit_hash", None)
+    if not commit or commit == "main":
+        try:
+            from huggingface_hub import model_info
+
+            commit = model_info(model_id, revision=revision).sha
+        except Exception:
+            commit = revision or "main"
     return model, processor, str(commit)
 
 
