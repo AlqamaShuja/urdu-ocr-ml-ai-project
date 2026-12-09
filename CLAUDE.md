@@ -94,7 +94,7 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 
 ---
 
-## Current status (last updated 2026-12-08)
+## Current status (last updated 2026-12-09)
 
 | Step | Status |
 | --- | --- |
@@ -105,8 +105,8 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | Handwritten domain | **removed from scope 2026-12-08**; in git history only |
 | Semester submissions (Project Report + Literature Review .docx) | written 2026-11-29/30, `reports/semester_submission/`; **still describe the old four-group scope**; supervisor name blank |
 | VLM code skeleton (src/vlm/, config, notebook) | **written 2026-12-08, nothing run yet** |
-| VLM zero-shot baseline | not run |
-| VLM QLoRA fine-tune | not run |
+| VLM zero-shot baseline | **no output recorded yet** - awaiting the notebook's eval summary |
+| VLM QLoRA fine-tune | **TRAINED 2026-12-09** (Colab, 1,008 steps, 164.4 min, peak 4,467 MB, adapter on Drive); **no score recorded yet** |
 
 The CRNN printed checkpoint `crnn_printed_best.pt` (epoch 23, val CER 0.0915)
 lives on the user's Google Drive at `MyDrive/urdu_ocr/outputs/checkpoints/`, not
@@ -127,9 +127,12 @@ break. It still serves the (now out-of-scope) handwritten checkpoint, which is
 why the `NUST_UHWR_PIXEL_*` fallback constants in `src/crnn/dataset.py` must
 stay. It produces no research numbers.
 
-**Next: run the VLM.** Zero-shot first, **on Kaggle** - Colab's free quota ran
-out on 2026-12-08, so the active runner is `notebooks/04_kaggle_vlm_printed.ipynb`
-(same free T4 device class, so T4 comparability holds). See `docs/VLM.md`.
+**Next: record the VLM scores.** The QLoRA fine-tune trained on 2026-12-09
+(Colab - the free quota recovered; Kaggle notebook 04 stays the fallback for
+cooldowns). Still needed in `reports/experiment_log.md`: GPU name, package
+versions, resolved model revision, zero-shot validation summary, fine-tuned
+validation summary - the 2026-12-09 log entry lists them. Test runs once per
+label, only after both validation rows are recorded and nothing more changes.
 
 ---
 
@@ -180,10 +183,12 @@ install pulled in pandas 3.x and opencv 5.x, whose APIs differ from published
 tutorials.
 
 Hardware: i5-7440HQ (4 cores, mobile), 24 GB RAM, Quadro M620 **2 GB** (unusable
-for training). **All real training runs on a free cloud T4.** The CRNN ran on
-Google Colab free tier; Colab's free quota ran out on 2026-12-08, so the VLM
-runs on **Kaggle Notebooks** (free T4 x2, ~30 GPU-hours/week, phone-verified
-account needed). Both serve the same Tesla T4, so latency/memory stay comparable.
+for training). **All real training runs on a free cloud T4.** Both the CRNN and
+the VLM fine-tune ran on Google Colab free tier. Colab's free quota ran out on
+2026-12-08 and recovered overnight; **Kaggle Notebooks**
+(`notebooks/04_kaggle_vlm_printed.ipynb`, free T4 x2, ~30 GPU-hours/week,
+phone-verified account needed) is the standing fallback for cooldowns. Both
+platforms serve the same Tesla T4, so latency/memory stay comparable.
 
 ### Verification commands
 

@@ -1454,3 +1454,59 @@ pip warns that preinstalled `datasets 5.0.1` wants `huggingface-hub <2.0` while
 2.6.0 is installed - this project never imports `datasets`.
 
 No run, no numbers: nothing model-side has executed yet.
+
+---
+
+## 2026-12-09 (later) - VLM QLoRA full fine-tune TRAINED on Colab
+
+**Colab's free GPU quota recovered overnight**, so the runs happened on Colab
+(notebook 03) after all; the Kaggle notebook stays an unused, valid fallback.
+
+**Source of every number here: the training cell's output, pasted by the user
+on 2026-12-09.** Nothing below was independently re-measured.
+
+- LoRA modules wrapped: **252 (language side only)**; trainable parameters
+  **29,933,568** (printed as 1.45% of 2,063,958,016 - CAUTION: that denominator
+  is an artifact of 4-bit packed weights counting as fewer elements, NOT the
+  model's true total; take the total parameter count from the model card
+  before it enters any thesis table).
+- Train records 8,069; effective batch 8 (batch 1 x 8 accumulation);
+  **1,008 optimizer steps = 1 epoch**; warmup then cosine decay from
+  lr 1.00e-04 down to ~1.7e-08.
+- Logged (10-step) loss: 1.6294 at step 10, falling to ~0.76-0.98 over the
+  last 150 steps. Direction clearly down, no non-finite-loss abort, no OOM.
+- **164.4 min total; peak GPU memory 4,467 MB** (CRNN training, same device
+  class: 29.8 min, peak 2,827 MB).
+- Adapter saved at steps 200/400/600/800/1000 and at the end, to
+  `MyDrive/urdu_ocr/outputs/vlm_adapters/vlm_printed` on Drive.
+- Warnings observed, judged harmless: `gradient_checkpointing_enable`
+  deprecation (gone in transformers v6), `torch.cuda.amp.GradScaler`
+  deprecation, processor `min_pixels`/`max_pixels` call deprecation (removal
+  planned v5.23), bitsandbytes "inner dimension (3420) is not aligned ...
+  falling back to slower implementation" (costs some step time, nothing else),
+  unauthenticated HF Hub rate-limit notice.
+- A fine-tuned **validation** evaluation was loading weights when the user
+  pasted; its numbers are not in yet.
+
+**Still needed from the notebook before results can be recorded** (requested
+from the user the same day):
+
+1. GPU check cell output - the device name. Expected Tesla T4; every number
+   above is unanchored until confirmed.
+2. Clone cell output - the `commit ...` line (which repo state trained).
+3. Install cell versions as printed. Seen earlier on 2026-12-09:
+   transformers 5.27.0, accelerate 1.16.0, peft 0.22.0, bitsandbytes 0.50.2;
+   jiwer pinned 3.1.0.
+4. Section 5b output - manifest counts (expect 8,069/986/2,096) and
+   "67 passed".
+5. Zero-shot smoke (5 images) output, including the **resolved model
+   revision** line.
+6. **Zero-shot validation evaluation full summary** - a required results row.
+   If it was skipped before training, it must still be run: zero-shot scores
+   are unaffected by the adapter's existence, so running it after training is
+   methodologically fine.
+7. QLoRA short-run (50 steps) output, if it was run.
+8. **Fine-tuned validation evaluation full summary** when it finishes.
+
+Test stays untouched until both validation rows are recorded and nothing more
+will be tuned - then once per label, as always.

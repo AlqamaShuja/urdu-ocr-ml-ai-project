@@ -12,9 +12,18 @@ finished CRNN printed baseline: test CER 0.1002, WER 0.3908
 
 ## Status
 
-Nothing has been trained. `src/vlm/` holds the code and `configs/vlm_printed.yaml`
-the settings, but **no zero-shot baseline and no fine-tune has been run yet**.
-Results tables stay empty until a run happens.
+**QLoRA fine-tune: TRAINED 2026-12-09, on Colab** (the free quota recovered
+overnight; the Kaggle fallback notebook was not needed). From the training
+cell's output, pasted by the user: 1,008 optimizer steps (1 epoch over 8,069
+train lines, effective batch 8) in **164.4 min**, peak GPU memory **4,467 MB**,
+LoRA on 252 language-side modules, **29,933,568 trainable parameters**, logged
+loss falling from 1.63 to ~0.8-0.9. Adapter on Drive at
+`MyDrive/urdu_ocr/outputs/vlm_adapters/vlm_printed`, saved every 200 steps.
+
+**No score is recorded yet.** The zero-shot and fine-tuned validation metrics,
+the GPU name, the package versions and the resolved model revision are pending
+the user's notebook outputs - the 2026-12-09 log entry lists exactly what is
+still needed. Results tables stay empty until those numbers are in the log.
 
 ---
 
