@@ -1614,3 +1614,17 @@ sits in local `outputs/checkpoints/`; the Drive copy remains the original.
 Still pending, GPU-side: fine-tuned validation summary, GPU-name confirmation
 from a session check cell, then test once per label with re-cloned code (so
 the revision pins to a sha).
+
+---
+
+## 2026-12-09 (later IV) - correction: four adapter metadata files were briefly committed
+
+The previous entry said all downloaded artifacts sit under gitignored
+`outputs/` - not quite true at the time of writing. `.gitignore` predated the
+new `outputs/vlm_adapters/` folder, so commit `1d057b1` carried
+`adapter_config.json`, `run_record.json`, `train_log.csv` and the PEFT
+`README.md` to the public repo. **The adapter weights were never committed**
+(the `*.safetensors` rule caught them), so no UTRSet-Real-derived weights were
+redistributed; the four files are configs/logs with no licensed content.
+Fixed in the next commit: `outputs/vlm_adapters/*` ignored, the four files
+untracked (they stay on disk).

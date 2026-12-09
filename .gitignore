@@ -29,6 +29,8 @@ outputs/predictions/*
 !outputs/predictions/.gitkeep
 outputs/figures/*
 !outputs/figures/.gitkeep
+outputs/vlm_adapters/*
+!outputs/vlm_adapters/.gitkeep
 *.pt
 *.pth
 *.ckpt
