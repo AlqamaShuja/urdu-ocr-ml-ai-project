@@ -110,7 +110,9 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 
 The CRNN printed checkpoint `crnn_printed_best.pt` (epoch 23, val CER 0.0915)
 lives on the user's Google Drive at `MyDrive/urdu_ocr/outputs/checkpoints/`, not
-in this repository. Training: Colab T4, 30 epochs, 29.8 min, peak 2,827 MB;
+in this repository. Verified local backups (2026-12-09, gitignored) also exist:
+the checkpoint in `outputs/checkpoints/`, the VLM LoRA adapter in
+`outputs/vlm_adapters/vlm_printed/`, and the zero-shot val predictions/metrics. Training: Colab T4, 30 epochs, 29.8 min, peak 2,827 MB;
 inference 12.7 ms/image at batch 1 on the T4.
 
 Every other checkpoint in `outputs/checkpoints/` is a diagnostic

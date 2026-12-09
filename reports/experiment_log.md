@@ -1569,3 +1569,48 @@ Outputs on Drive: `outputs/predictions/vlm_printed_zero_shot_val.csv`,
 `outputs/metrics/vlm_printed_zero_shot_val.json`.
 
 Fine-tuned validation evaluation was loading weights at paste time - pending.
+
+---
+
+## 2026-12-09 (later III) - run artifacts downloaded to the PC and verified
+
+The user downloaded the Drive artifacts; everything below was verified locally
+on the PC (all under gitignored `outputs/`). Colab hit its usage limit again
+after the zero-shot run, with the fine-tuned validation evaluation unfinished.
+
+**Adapter `outputs/vlm_adapters/vlm_printed/` - intact and as designed:**
+
+- `adapter_model.safetensors` 119,809,088 bytes; header enumerated: **504
+  tensors = 252 lora_A + 252 lora_B**, and **0 tensors on the vision tower**
+  (`visual` appears in no name; targets span
+  `language_model.layers.0-35` x q/k/v/o/gate/up/down). 119.8 MB is
+  29,933,568 params x 4 bytes - the adapter is stored fp32. This confirms the
+  training print "252 modules (language side only)".
+- `adapter_config.json`: LORA, base `Qwen/Qwen2.5-VL-3B-Instruct`, r 16,
+  alpha 32, dropout 0.05, task CAUSAL_LM. Its `target_modules` lists 112
+  entries - PEFT's deduplicated storage form; the safetensors weights above
+  are authoritative.
+- `run_record.json`: the full training config is embedded (seed 42, 1 epoch,
+  batch 1 x 8 accumulation, no limit/max_steps, prompt verbatim, 4-bit nf4),
+  final `optimizer_step` 1008.
+- `train_log.csv`: 100 rows, every 10 steps from 10 to 1000; loss
+  1.629389 -> 0.755317; elapsed 101.1 s -> 9,771.5 s; peak 4,394 -> 4,467 MB.
+  Matches the pasted training output line for line.
+
+**Zero-shot validation artifacts - match the recorded numbers:**
+
+- `outputs/metrics/vlm_printed_zero_shot_val.json` agrees field-by-field with
+  the 2026-12-09 (later II) entry (cer 0.625133, wer 0.967342, raw
+  0.630589/0.970281, all S/D/I/H counts, exact 3, latency 3,350.5/2,897.4 ms,
+  peak 2,376 MB, n_empty_references 0, resolved_revision "main").
+- `outputs/predictions/vlm_printed_zero_shot_val.csv` parses to **exactly 986
+  records with 986 unique image_ids**. Its raw line count is higher (990 data
+  lines) because four `raw_generation` fields legitimately contain newlines -
+  the documented cleaning rule's audit trail, working as intended.
+
+**CRNN safety copy:** `crnn_printed_best.pt` (105,478,211 bytes) now also
+sits in local `outputs/checkpoints/`; the Drive copy remains the original.
+
+Still pending, GPU-side: fine-tuned validation summary, GPU-name confirmation
+from a session check cell, then test once per label with re-cloned code (so
+the revision pins to a sha).

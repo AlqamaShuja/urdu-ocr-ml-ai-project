@@ -20,9 +20,14 @@ LoRA on 252 language-side modules, **29,933,568 trainable parameters**, logged
 loss falling from 1.63 to ~0.8-0.9. Adapter on Drive at
 `MyDrive/urdu_ocr/outputs/vlm_adapters/vlm_printed`, saved every 200 steps.
 
-**Zero-shot validation: scored 2026-12-09** (table below). Still pending: the
-fine-tuned validation summary, the GPU name from the session's check cell, the
-smoke/short-run outputs for the log - and test, once per label, at the very end.
+**Zero-shot validation: scored 2026-12-09** (table below). **Artifacts verified
+locally the same day:** the adapter holds 504 LoRA tensors = 252 modules, all
+language-side, zero on the vision tower (fp32, 119.8 MB = 29.93M params x 4);
+`train_log.csv` is complete (100 rows, loss 1.63 -> 0.76); the zero-shot val
+metrics JSON and predictions CSV (exactly 986 records) match the log. Still
+pending: the fine-tuned validation summary, the GPU name from the session's
+check cell, the smoke/short-run outputs for the log - and test, once per
+label, at the very end.
 
 ## Results so far - VALIDATION only (test untouched)
 
