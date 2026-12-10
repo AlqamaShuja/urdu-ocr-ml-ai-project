@@ -34,16 +34,19 @@ label, at the very end.
 | Row | Split | CER | CER raw | WER | WER raw | Exact | Latency (batch 1) | Peak GPU |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | VLM zero-shot | val (986) | **0.6251** | 0.6306 | 0.9673 | 0.9703 | 3/986 | mean 3,350.5 ms, median 2,897.4 ms | 2,376 MB |
+| VLM fine-tuned (QLoRA) | val (986) | **0.2790** | 0.2791 | 0.6253 | 0.6255 | 21/986 | mean 6,359.3 ms, median 6,557.5 ms | 2,490 MB |
 
 Context from the same metric code: CRNN val CER 0.0915 (its final numbers are
-test CER 0.1002 / WER 0.3908; VLM test rows do not exist yet). Caveats carried
-with this row: device recorded only as "cuda" until the session's GPU-check
-output is in the log (expected Tesla T4), and the model revision resolved only
-as "main" (code gap fixed 2026-12-09; the test runs must use re-cloned code so
-they pin the real commit sha). Dominant zero-shot failure mode: greedy
-repetition loops until max_new_tokens - insertions are 21.9% of ref_len.
-Decision: keep greedy (the CTC counterpart) and report it; revisit only if the
-fine-tuned model loops too.
+test CER 0.1002 / WER 0.3908; VLM test rows do not exist yet). Fine-tuning cut
+CER 2.2x and collapsed the zero-shot repetition-loop failure (char insertions
+12,544 -> 3,152), answering the "revisit greedy?" question: greedy stays.
+Caveats carried with both rows: device recorded only as "cuda" until a
+session's GPU-check output is in the log (expected Tesla T4); the zero-shot
+row's model revision resolved only as "main", the fine-tuned row is pinned to
+`66285546d2b821cf421d4f5eb2576359d3770cd3` (same weights snapshot window).
+Fine-tuned latency (median 6.6 s vs zero-shot 2.9 s) was measured with the
+LoRA adapter UNMERGED on the 4-bit base - state that in the thesis;
+merge_and_unload would likely lower it but was not measured.
 
 ---
 

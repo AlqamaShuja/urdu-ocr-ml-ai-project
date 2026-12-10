@@ -56,7 +56,7 @@ entry - including that the already-written semester submissions in
 | # | Model | Data | Granularity | Status |
 | --- | --- | --- | --- | --- |
 | 1 | CRNN + CTC | **UTRSet-Real** | line | **DONE - test CER 0.1002, WER 0.3908** |
-| 2 | VLM (zero-shot, then LoRA fine-tuned) | **UTRSet-Real** | line | code written, nothing run |
+| 2 | VLM (zero-shot, then LoRA fine-tuned) | **UTRSet-Real** | line | **val scored: zero-shot CER 0.6251, fine-tuned CER 0.2790; test pending** |
 
 Zero-shot and fine-tuned VLM results are two separate rows, labelled as such.
 
@@ -106,7 +106,7 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | Semester submissions (Project Report + Literature Review .docx) | written 2026-11-29/30, `reports/semester_submission/`; **still describe the old four-group scope**; supervisor name blank |
 | VLM code skeleton (src/vlm/, config, notebook) | **written 2026-12-08, nothing run yet** |
 | VLM zero-shot baseline | **VAL scored 2026-12-09: CER 0.6251, WER 0.9673** (986 lines, Colab; test pending) |
-| VLM QLoRA fine-tune | **TRAINED 2026-12-09** (Colab, 1,008 steps, 164.4 min, peak 4,467 MB, adapter on Drive); **no score recorded yet** |
+| VLM QLoRA fine-tune | **TRAINED 2026-12-09** (Colab, 1,008 steps, 164.4 min, peak 4,467 MB); **VAL scored 2026-12-10: CER 0.2790, WER 0.6253** (test pending) |
 
 The CRNN printed checkpoint `crnn_printed_best.pt` (epoch 23, val CER 0.0915)
 lives on the user's Google Drive at `MyDrive/urdu_ocr/outputs/checkpoints/`, not
@@ -129,12 +129,13 @@ break. It still serves the (now out-of-scope) handwritten checkpoint, which is
 why the `NUST_UHWR_PIXEL_*` fallback constants in `src/crnn/dataset.py` must
 stay. It produces no research numbers.
 
-**Next: record the VLM scores.** The QLoRA fine-tune trained on 2026-12-09
-(Colab - the free quota recovered; Kaggle notebook 04 stays the fallback for
-cooldowns). Still needed in `reports/experiment_log.md`: GPU name, package
-versions, resolved model revision, zero-shot validation summary, fine-tuned
-validation summary - the 2026-12-09 log entry lists them. Test runs once per
-label, only after both validation rows are recorded and nothing more changes.
+**Next: test, once per label - nothing else remains before it.** Both
+validation rows are recorded (zero-shot CER 0.6251, fine-tuned CER 0.2790).
+Before or with the test session, still collect: the GPU-check device line
+(expected Tesla T4 - neither eval session's GPU name is confirmed yet) and the
+fine-tuned predictions CSV from Drive (error analysis). Test runs only after
+the user confirms nothing more will be tuned; the model revision to expect is
+`66285546d2b821cf421d4f5eb2576359d3770cd3`.
 
 ---
 

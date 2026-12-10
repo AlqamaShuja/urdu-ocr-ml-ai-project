@@ -1659,6 +1659,56 @@ untracked (they stay on disk).
 
 ---
 
+## 2026-12-10 (later) - VLM FINE-TUNED validation scored
+
+**Source:** `vlm_printed_fine_tuned_val.json`, written by the completed run on
+Drive, downloaded by the user and verified locally in `outputs/metrics/`
+(the cell's printed summary was cut off in the user's copy; the JSON is the
+authoritative record and carries every field). Adapter
+`vlm_printed` (1,008-step QLoRA), model revision pinned
+`66285546d2b821cf421d4f5eb2576359d3770cd3`, same prompt and greedy generation
+as the zero-shot row, scored by the shared `src/evaluation/` code.
+
+**Fine-tuned, validation, n=986 - NOT a test result:**
+
+| Metric | Fine-tuned | (Zero-shot, same split) |
+| --- | --- | --- |
+| CER (normalized, primary) | **0.2790** | 0.6251 |
+| CER (raw) | 0.2791 | 0.6306 |
+| WER (normalized) | **0.6253** | 0.9673 |
+| WER (raw) | 0.6255 | 0.9703 |
+| chars S/D/I/H (ref 57,367) | 8,684 / 4,169 / 3,152 / 44,514 | 16,039 / 7,279 / 12,544 / 34,049 |
+| words S/D/I/H (ref 12,248) | 6,044 / 675 / 940 / 5,529 | 8,347 / 1,415 / 2,086 / 2,486 |
+| exact matches | 21/986 | 3/986 |
+| latency, batch 1 | mean 6,359.3 ms, median 6,557.5 ms | mean 3,350.5 ms, median 2,897.4 ms |
+| peak GPU memory (inference) | 2,490 MB | 2,376 MB |
+
+**Readings:**
+
+- Fine-tuning cut CER from 0.6251 to 0.2790 (2.2x) and WER from 0.9673 to
+  0.6253 on validation. Still well above the CRNN (val CER 0.0915) - recorded
+  as measured, no assumed winner.
+- **The repetition-loop failure mode largely disappeared**: character
+  insertions fell 12,544 -> 3,152 and hits rose 34,049 -> 44,514. Total
+  emitted characters now roughly match reference length.
+- Normalized and raw CER are now nearly identical (0.2790 vs 0.2791): the
+  fine-tuned model emits the dataset's own letter variants, so normalization
+  barely moves the score.
+- **Latency roughly doubled vs zero-shot** (median 2,897 -> 6,558 ms) despite
+  similar output lengths. Working hypothesis: the unmerged LoRA adapter's
+  per-token overhead on the 4-bit base; also the two runs were different
+  sessions and the GPU name is STILL unconfirmed for both (expected T4).
+  For the thesis: state latency as measured with the adapter unmerged;
+  merging (merge_and_unload) would likely lower it but was not measured.
+- Caution against over-reading WER 0.6253: word-level S=6,044 says most words
+  still contain at least one character error even when the line is close.
+
+Pending: the fine-tuned predictions CSV (for error analysis; still on Drive),
+the GPU-check device line, and then test - once per label - when the user
+confirms nothing more will be tuned.
+
+---
+
 ## 2026-12-10 - poster assets generated locally (no new measurements)
 
 For the course poster/viva, `outputs/figures/poster/` (gitignored) now holds:
