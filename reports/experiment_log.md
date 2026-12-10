@@ -1728,6 +1728,44 @@ confirms nothing more will be tuned.
 
 ---
 
+## 2026-12-10 (later III) - semester submission documents rewritten to the printed-only scope
+
+Open issue 1 (documents described the old four-group scope) is closed, except
+for the still-blank supervisor name. Both documents were regenerated from
+their build scripts (`reports/semester_submission/build/`), never edited as
+.docx, and visually verified page by page via Word-exported PDF renders:
+**Project_Report.docx, 24 pages / 8,598 words; Literature_Review.docx,
+17 pages / 6,207 words**, both dated December 2026.
+
+**Project Report changes:** title and problem statement printed-only, with
+the 2026-12-08 scope change disclosed in 1.3/1.6 and the handwritten removal
+stated explicitly (no handwritten figure appears in any results content);
+research questions renumbered to four; Table 2 now the two groups (2a/2b) with
+current status; dataset section single-corpus, with the normalization evidence
+replaced by the 2026-12-08 UTRSet-Real measurements (NFKC changes 101 labels,
+no presentation forms, variant counts 498/318/117/99, ؤ kept); the plateau
+diagnosis compressed to prose as a pilot-phase finding with a pointer to this
+log; NEW section 4.6 reporting the VLM phase from this log's entries -
+verification (Qwen Research License, pinned revision 6628554...), zero-shot
+val CER 0.6251 / WER 0.9673 with the repetition failure mode, the QLoRA
+fine-tune (252 language-side modules, 29,933,568 params, 1,008 steps,
+164.4 min, peak 4,467 MB, Figure 3 = the loss curve from train_log.csv), and
+fine-tuned val CER 0.2790 / WER 0.6253 with the unmerged-adapter latency
+caveat; Section 5 rebuilt around the validation three-way table and the
+pending test table; conclusion and limitations rewritten accordingly. Tables
+renumbered 1-10.
+
+**Literature Review changes:** title printed-only; handwriting kept as field
+context but no longer claimed as a project domain; research gap 2 (cross-
+domain comparison) explicitly left open by the scope change; December 2026.
+
+Every number in both documents traces to this log or the dataset card; the
+VLM test cells remain marked pending - nothing unmeasured is stated as a
+result. Build note: pymupdf was installed into the local venv for the page
+render check only (dev tool, not added to requirements.txt).
+
+---
+
 ## 2026-12-10 - poster assets generated locally (no new measurements)
 
 For the course poster/viva, `outputs/figures/poster/` (gitignored) now holds:

@@ -103,7 +103,7 @@ should exist, what to run, what output to expect, and how to troubleshoot.
 | UTRSet-Real downloaded, audited, manifests + vocabulary built | **complete** |
 | CRNN printed baseline | **DONE - test CER 0.1002, WER 0.3908** (details in docs/CRNN.md) |
 | Handwritten domain | **removed from scope 2026-12-08**; in git history only |
-| Semester submissions (Project Report + Literature Review .docx) | written 2026-11-29/30, `reports/semester_submission/`; **still describe the old four-group scope**; supervisor name blank |
+| Semester submissions (Project Report + Literature Review .docx) | **rewritten 2026-12-10 to the printed-only scope** with the VLM validation results (test rows marked pending); supervisor name still blank |
 | VLM code skeleton (src/vlm/, config, notebook) | **written 2026-12-08, nothing run yet** |
 | VLM zero-shot baseline | **VAL scored 2026-12-09: CER 0.6251, WER 0.9673** (986 lines, Colab; test pending) |
 | VLM QLoRA fine-tune | **TRAINED 2026-12-09** (Colab, 1,008 steps, 164.4 min, peak 4,467 MB); **VAL scored 2026-12-10: CER 0.2790, WER 0.6253** (test pending) |
@@ -141,12 +141,13 @@ the user confirms nothing more will be tuned; the model revision to expect is
 
 ## Open issues
 
-1. **The semester submission documents are out of date with the scope.**
-   `reports/semester_submission/Project_Report.docx` and
-   `Literature_Review.docx` describe four experiment groups and the handwritten
-   results. If they are re-submitted or the thesis is written from them, they
-   must be rewritten to the printed-only scope. Supervisor name is also still
-   blank in both title blocks.
+1. **Supervisor name is blank** in both semester documents' title blocks
+   (`reports/semester_submission/`). The documents themselves were rewritten to
+   the printed-only scope on 2026-12-10 (two experiment groups, UTRSet-Real
+   normalization evidence, VLM validation results included, VLM test rows
+   explicitly pending, scope change disclosed). They are generated: edit the
+   scripts in `reports/semester_submission/build/` and rebuild; never edit the
+   .docx by hand.
 2. **Printed-domain licence obligations.** UTRSet-Real is **CC BY-NC-SA 4.0,
    academic and research use only**: cite the UTRNet paper, non-commercial use
    only, and any redistributed derivative - including trained weights - carries

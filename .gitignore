@@ -36,6 +36,12 @@ outputs/vlm_adapters/*
 *.ckpt
 *.safetensors
 
+# Semester-submission build artifacts (the .docx are committed; these are not)
+reports/semester_submission/*.pdf
+reports/semester_submission/pages/
+reports/semester_submission/build/node_modules/
+reports/semester_submission/build/package-lock.json
+
 # Logs / local env
 *.log
 .env
