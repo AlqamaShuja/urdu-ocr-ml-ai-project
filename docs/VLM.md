@@ -40,10 +40,11 @@ Context from the same metric code: CRNN val CER 0.0915 (its final numbers are
 test CER 0.1002 / WER 0.3908; VLM test rows do not exist yet). Fine-tuning cut
 CER 2.2x and collapsed the zero-shot repetition-loop failure (char insertions
 12,544 -> 3,152), answering the "revisit greedy?" question: greedy stays.
-Caveats carried with both rows: device recorded only as "cuda" until a
-session's GPU-check output is in the log (expected Tesla T4); the zero-shot
-row's model revision resolved only as "main", the fine-tuned row is pinned to
-`66285546d2b821cf421d4f5eb2576359d3770cd3` (same weights snapshot window).
+Caveats carried with these rows: the fine-tuned val session's GPU is
+**confirmed Tesla T4 (15.6 GB, torch 2.14.1+cu130)**; the zero-shot session's
+check-cell output was never captured (same Colab free tier, stated as such).
+The zero-shot row's model revision resolved only as "main", the fine-tuned row
+is pinned to `66285546d2b821cf421d4f5eb2576359d3770cd3` (same snapshot window).
 Fine-tuned latency (median 6.6 s vs zero-shot 2.9 s) was measured with the
 LoRA adapter UNMERGED on the 4-bit base - state that in the thesis;
 merge_and_unload would likely lower it but was not measured.

@@ -1709,6 +1709,25 @@ confirms nothing more will be tuned.
 
 ---
 
+## 2026-12-10 (later II) - GPU confirmed Tesla T4; fine-tuned predictions CSV verified
+
+- **GPU-check output provided by the user** from the Colab session used for
+  the VLM evaluations: `device: Tesla T4`, `total VRAM: 15.6 GB`,
+  `torch 2.14.1+cu130`, CUDA available. The latency/memory columns of the
+  fine-tuned validation row are now anchored to the T4 device class, as the
+  protocol requires. (The zero-shot val session's check-cell output was never
+  captured; same platform and free tier, stated as such in the thesis.)
+- `vlm_printed_fine_tuned_val.csv` downloaded from Drive and verified locally
+  in `outputs/predictions/`: **exactly 986 records, 986 unique image_ids,
+  0 empty predictions** - consistent with the collapsed-repetition reading.
+- The remaining GPU work is test only, once per label. Session budget note:
+  at measured val paces, zero-shot test (2,096 lines x ~3.4 s) is ~2 h and
+  fine-tuned test (x ~6.4 s) is ~3.5-4 h; if one free session cannot hold
+  both, each test cell stands alone and the unfinished one simply runs in the
+  next session - a death between the two cells loses nothing.
+
+---
+
 ## 2026-12-10 - poster assets generated locally (no new measurements)
 
 For the course poster/viva, `outputs/figures/poster/` (gitignored) now holds:
